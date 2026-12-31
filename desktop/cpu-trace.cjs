@@ -787,6 +787,7 @@ async function main() {
     assert.equal(optics.shadowDarker, true, `expected shadow darker than lit floor: ${JSON.stringify(optics.litFloor)} vs ${JSON.stringify(optics.shadowFloor)}`);
     assert.equal(optics.mirrorReflectsRed, true, `expected mirror to reflect red emitter: ${JSON.stringify(optics.mirrorSample)}`);
     assert.equal(optics.clearNotOpaqueBlack, true, `expected clear shell to transmit: ${JSON.stringify(optics.clearSample)}`);
+    assert.ok(optics.darkMean > 15, 'unlit bench should remain visible with ray tracing enabled');
     assert.equal(optics.darkDimmer, true, `expected dark room dimmer: ${optics.darkMean} vs ${optics.brightMean}`);
 
     assert.equal(smallBlink.distinctKeys, 3);

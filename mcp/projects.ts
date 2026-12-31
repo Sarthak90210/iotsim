@@ -116,6 +116,7 @@ const wireSchema = z
   .object({
     a: safeEndpointSchema,
     b: safeEndpointSchema,
+    bend: z.array(z.number().finite().min(-180).max(180)).length(2).optional(),
     color: z
       .string()
       .refine(c => c === '' || WIRE_COLOR_RE.test(c), 'Color must be empty or #RRGGBB')

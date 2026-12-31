@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { adoptLeds, environment, getRoom, isRingDisc, ringLedInfo, FULL, LUX_PER_UNIT, WINDOW, LAMP, lampColor, dayColor } from './light.js';
-import { roleOf, convert, LABEL_LIFT, RING_LOBE, RING_CANDELA } from './raytrace.js';
+import { traceFilter, roleOf, convert, LABEL_LIFT, RING_LOBE, RING_CANDELA } from './raytrace.js';
 
 const STILL_MS = 180;
 const BLINK_MS = 60;
@@ -45,6 +45,7 @@ const makeMixer = () => new THREE.ShaderMaterial({
   depthWrite: false,
   vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
   fragmentShader: `uniform sampler2D raster, traced; uniform vec2 tracedSize; uniform float fade; varying vec2 vUv;
+    ${traceFilter}
     vec3 sampleTraced(vec2 uv) {
       vec2 p = clamp(uv, 0.0, 1.0) * tracedSize - 0.5;
       vec2 i = floor(p);
@@ -63,9 +64,9 @@ const makeMixer = () => new THREE.ShaderMaterial({
     void main() {
       vec3 a = texture2D(raster, vUv).rgb;
       vec3 b = fade > 0.0 ? max(sampleTraced(vUv), 0.0) : a;
-      float lm = dot(b, vec3(0.2126, 0.7152, 0.0722));
-      if (lm > 14.0) b *= 14.0 / lm;
-      gl_FragColor = vec4(mix(a, b, fade), 1.0);
+      b = filterTrace(b, a, vUv);
+      // Keep fine pin and wire detail from the full-resolution live image.
+      gl_FragColor = vec4(mix(a, b, 0.58 * fade), 1.0);
     }`,
 });
 
@@ -926,7 +927,7 @@ export class CpuRayTracer {
   show(changed) {
     const f = this.lastFade = this.fade();
     if (changed) {
-      if (f < 1) this.capture();
+      this.capture();
       this.captured = true;
     }
     if (f > 0) {

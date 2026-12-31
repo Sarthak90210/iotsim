@@ -343,6 +343,7 @@ function cloneWire(raw) {
     a: String(raw.a),
     b: String(raw.b),
     color: String(raw.color).toLowerCase(),
+    ...(raw.bend && { bend: [...raw.bend] }),
   };
 }
 

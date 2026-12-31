@@ -53,7 +53,8 @@ const halt = b => { b.setLinvel(v3([0, 0, 0]), false); b.setAngvel(v3([0, 0, 0])
 const meet = (a, b, by) => [0, 1, 2].every(k => a[k] - by < b[k + 3] && a[k + 3] + by > b[k]);
 
 export class Physics {
-  constructor(width, depth) {
+  constructor(width, depth, { directPlacement = false } = {}) {
+    this.directPlacement = directPlacement;
     this.world = new RAPIER.World({ x: 0, y: -G * S, z: 0 }); this.world.timestep = DT; this.world.integrationParameters.contact_natural_frequency = 180; this.world.integrationParameters.numSolverIterations = 4;
     this.events = new RAPIER.EventQueue(true);
     this.activeParts = new Set(); this.ropes = new Set(); this.grip = null; this.parts = new Map(); this.movers = new Map(); this.owner = new Map(); this.ghosts = new Set(); this.hand = null; this.stir = 0; this.acc = 0; this.steps = 0;
@@ -126,7 +127,7 @@ export class Physics {
   has(id) { return this.parts.has(id); }
   remove(id, wake = true) {
     const p = this.parts.get(id); if (!p) return;
-    if (wake) this.wakeNear(id);
+    if (wake && !this.directPlacement) this.wakeNear(id);
     if (this.hand?.id === id) this.hand = null;
     for (const o of [...this.parts.values()]) if (o.carrier === id) this.remove(o.id, wake);
     for (const c of p.colliders) this.owner.delete(c.handle);
@@ -145,6 +146,7 @@ export class Physics {
   root(id) { const p = this.parts.get(id); return p?.carrier ? this.parts.get(p.carrier) : p; }
   stirPart(id) {
     const p = this.root(id); if (!p) return;
+    if (this.directPlacement && this.hand?.id === p.id) return;
     p.box = null; this.activeParts.add(p); p.still = p.restless = 0; rouse(p.body);
     // Sleeping plug bodies are Fixed and welded to their host; wake them with it so they never pin it in place.
     for (const r of this.ropes) if (!r.awake && r.ends.some(e => e.host === p.body)) r.wake();
@@ -169,12 +171,31 @@ export class Physics {
   hold(id, pos, quat, seconds = Infinity) {
     const p = this.parts.get(id); if (!p || p.carrier) return;
     if (this.hand && this.hand.id !== id) this.release();
+    if (this.directPlacement) {
+      this.restPart(p);
+      this.hand = { id, pos, quat, left: seconds, done: null };
+      this.aim(pos, quat);
+      return;
+    }
     this.wakeNear(id); this.stirPart(id); p.body.setGravityScale(0, true); p.body.setAdditionalMass(HAND_KG, true);
     this.hand = { id, pos, quat, left: seconds, pull: [0, 0, 0], through: null, done: null };
   }
-  aim(pos, quat, through = null) { if (this.hand) Object.assign(this.hand, { pos, quat, through }); }
+  aim(pos, quat, through = null) {
+    if (!this.hand) return;
+    Object.assign(this.hand, { pos, quat, through });
+    if (!this.directPlacement) return;
+    const part = this.parts.get(this.hand.id);
+    part.body.setTranslation(v3(times(pos, S)), false);
+    part.body.setRotation(q4(quat), false);
+    part.box = null;
+    this.world.propagateModifiedBodyPositionsToColliders();
+  }
   release(place = false) {
     const h = this.hand; if (!h) return; this.hand = null; const p = this.parts.get(h.id); if (!p) return;
+    if (this.directPlacement) {
+      this.restPart(p);
+      return;
+    }
     const b = p.body; b.setGravityScale(1, true); b.setAdditionalMass(0, true);
     // A pointer release is a placement. Finish the last bit of cursor travel
     // above the work surface, then let gravity seat the part.
@@ -244,6 +265,7 @@ export class Physics {
     if (!moving.length) return;
     for (const r of this.ropes) if (r.awake && r.box && moving.some(m => m.of !== r && meet(m.box, r.box, m.by))) r.disturb();
     for (const r of this.ropes) if (!r.awake && r.box && moving.some(m => meet(m.box, r.box, m.by))) r.wake();
+    if (this.directPlacement) return;
     for (const p of this.parts.values()) if (!p.carrier && idle(p.body) && moving.some(m => m.of !== p && !(m.of instanceof Rope) && meet(m.box, this.boxOf(p), m.by))) this.stirPart(p.id);
   }
   /// Lets things fall into place at once, for a scene that was just opened.
@@ -256,7 +278,7 @@ export class Physics {
     if (!this.busy()) { this.acc = 0; return false; }
     this.acc = Math.min(this.acc + ms / 1000, 10 * DT); let ran = false;
     for (; this.acc >= DT; this.acc -= DT) {
-      if (this.hand) this.drive(); for (const r of this.ropes) { if (!r.awake && r.ends.some(e => e.host && !idle(e.host))) r.wake(); if (r.awake) r.before(); }
+      if (this.hand && !this.directPlacement) this.drive(); for (const r of this.ropes) { if (!r.awake && r.ends.some(e => e.host && !idle(e.host))) r.wake(); if (r.awake) r.before(); }
       for (const m of this.movers.values()) if (m.left > 0) {
         m.left--; const f = 1 - m.left / m.total, q = qmul(axisAngle(...(r => { const a = length(r); return [a ? times(r, 1 / a) : UP, a * f]; })(turnBetween(m.from.quat, m.to.quat))), m.from.quat);
         m.body.setNextKinematicTranslation(v3(times(add(m.from.pos, times(sub(m.to.pos, m.from.pos), f)), S))); m.body.setNextKinematicRotation(q4(q));

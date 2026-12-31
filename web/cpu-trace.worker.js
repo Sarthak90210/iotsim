@@ -809,11 +809,15 @@ function shadeSecondary(hit, rdx, rdy, rdz, out, isDiffuseGI = false) {
     sampleTexture(mat.emissiveMap, hit.tu, hit.tv, _texOut);
     er *= _texOut[0]; eg *= _texOut[1]; eb *= _texOut[2];
   }
+  // Screen textures are readable directly and in glossy reflections. A
+  // single diffuse hit on a bright digit must not paint a colored dot.
+  if (isDiffuseGI && mat.emissiveMap) er = eg = eb = 0;
   if (mat.isBasic) {
     // Ring LED discs are already sampled explicitly as direct lights; skip them on diffuse GI rays
     // so they do not double-count or speckle nearby matte surfaces at low sample counts.
     if (isDiffuseGI && mat.isDisc) { out[0] = out[1] = out[2] = 0; return; }
-    const cap = isDiffuseGI ? 1.8 : INDIRECT_CLAMP;
+    // Limit the contribution of other small, unlit meshes to diffuse light.
+    const cap = isDiffuseGI ? 0.08 : INDIRECT_CLAMP;
     out[0] = Math.min(cap, er);
     out[1] = Math.min(cap, eg);
     out[2] = Math.min(cap, eb);

@@ -36,7 +36,7 @@ module.exports = async function dragHorns(page, moves) {
       return Math.abs(goal-leader)<5 && Math.abs(leader-follower)<3;
     }, [i,goal], {timeout:10000}).catch(async error => {
       console.error('Horn', i, 'goal', goal, await page.evaluate(i => JSON.stringify({turn: lab.state['turn'+i], arm: lab.state['arm'+i], ms: document.getElementById('clock').textContent,
-        status: document.getElementById('status')?.textContent, leader: lab.state.leader, follower: lab.state.follower, drag: lab.bench.drag?.type ?? null, awake: lab.bench.cables.filter(c => c.rope.awake).length, unsent: lab.bench.unsent}), i));
+        status: document.getElementById('status')?.textContent, leader: lab.state.leader, follower: lab.state.follower, drag: lab.bench.drag?.type ?? null, cables: lab.bench.cables.length, unsent: lab.bench.unsent}), i));
       throw error;
     });
     await page.waitForTimeout(500);

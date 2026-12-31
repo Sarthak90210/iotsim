@@ -22,7 +22,7 @@ const ALLOWED_POSE_KEYS = new Set(['x', 'y', 'z', 'r', 'q', 'in']);
 const ALLOWED_SCHEMATIC_KEYS = new Set(['x', 'y', 'rot', 'nets', 'flags', 'folded']);
 const VALID_SCHEMATIC_ROTS = new Set([0, 90, 180, 270]);
 const VALID_SCHEMATIC_FLAGS = new Set(['gnd', 'pwr']);
-const ALLOWED_WIRE_KEYS = new Set(['a', 'b', 'color']);
+const ALLOWED_WIRE_KEYS = new Set(['a', 'b', 'color', 'bend']);
 const ALLOWED_CODE_KEYS = new Set(['lang', 'source', 'python', 'path']);
 const ALLOWED_LANGS = new Set(['arduino', 'python']);
 const LANG_FIELDS = { arduino: 'source', python: 'python' };
@@ -235,6 +235,12 @@ function validateWire(wire, label) {
   if (!isSafeEndpoint(wire.a)) throw new Error(`${label}.a is not a valid pin or loose wire endpoint.`);
   if (!isSafeEndpoint(wire.b)) throw new Error(`${label}.b is not a valid pin or loose wire endpoint.`);
   const out = { a: wire.a, b: wire.b };
+  if (wire.bend !== undefined) {
+    if (!Array.isArray(wire.bend) || wire.bend.length !== 2 || !wire.bend.every(n => Number.isFinite(n) && Math.abs(n) <= 180)) {
+      throw new Error(`${label}.bend must contain two offsets within 180 mm.`);
+    }
+    out.bend = [...wire.bend];
+  }
   if (wire.color !== undefined) {
     if (typeof wire.color !== 'string' || (wire.color !== '' && !WIRE_COLOR_RE.test(wire.color))) {
       throw new Error(`${label}.color must be empty or a #RRGGBB hex color.`);

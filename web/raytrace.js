@@ -16,15 +16,41 @@ const BLINK_MS = 60, LIGHTS = 8, RECENT_MS = 4000;           // a light is stead
 export const LABEL_LIFT = 0.012;                                   // mm: what polygonOffset does for the normal renderer
 export const RING_LOBE = 72 * Math.PI / 180, RING_CANDELA = 1e6 / 300;
 
+// Reject isolated bright samples before bloom. Keep genuine highlights when
+// either the live view or neighboring traced pixels support their brightness.
+export const traceFilter = `
+  vec3 filterTrace(vec3 sampleColor, vec3 liveColor, vec2 uv) {
+    vec2 pixel = 1.0 / vec2(textureSize(traced, 0));
+    vec3 total = vec3(0.0);
+    float weight = 0.0;
+    vec3 peak = vec3(0.0), second = vec3(0.0);
+    for (int y = -1; y <= 1; y++) {
+      for (int x = -1; x <= 1; x++) {
+        vec2 at = uv + vec2(float(x), float(y)) * pixel;
+        vec3 neighbor = max(texture2D(traced, at).rgb, 0.0);
+        second = max(second, min(peak, neighbor));
+        peak = max(peak, neighbor);
+        vec3 delta = sqrt(max(texture2D(raster, at).rgb, 0.0)) - sqrt(max(liveColor, 0.0));
+        float w = 1.0 / (1.0 + 110.0 * dot(delta, delta));
+        total += w * min(neighbor, 3.0 * liveColor + 0.05);
+        weight += w;
+      }
+    }
+    vec3 limit = 1.6 * max(liveColor, second) + 0.008;
+    vec3 filtered = mix(min(sampleColor, limit), total / max(weight, 0.001), 0.6);
+    float lm = dot(filtered, vec3(0.2126, 0.7152, 0.0722));
+    return filtered * min(1.0, 14.0 / max(lm, 0.001));
+  }`;
+
 const flat = () => new THREE.ShaderMaterial({
   uniforms: { raster: { value: null }, traced: { value: null }, fade: { value: 0 } }, depthTest: false, depthWrite: false,
   vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
   fragmentShader: `uniform sampler2D raster, traced; uniform float fade; varying vec2 vUv;
+    ${traceFilter}
     void main() {
       vec3 a = texture2D(raster, vUv).rgb;
       vec3 b = fade > 0.0 ? max(texture2D(traced, vUv).rgb, 0.0) : a;
-      float lm = dot(b, vec3(0.2126, 0.7152, 0.0722));
-      if (lm > 14.0) b *= 14.0 / lm; // tame stray caustic fireflies before bloom without shifting hue
+      b = filterTrace(b, a, vUv);
       gl_FragColor = vec4(mix(a, b, fade), 1.0);
     }`,
 });
@@ -59,6 +85,8 @@ export function convert(from, to = new THREE.MeshPhysicalMaterial(), isDisc = fa
   }
   for (const k of ['color', 'emissive', 'sheenColor', 'specularColor', 'attenuationColor']) if (from[k]) to[k].copy(from[k]);
   for (const k of ['roughness', 'metalness', 'map', 'emissiveMap', 'emissiveIntensity', 'roughnessMap', 'metalnessMap', 'normalMap', 'clearcoat', 'clearcoatRoughness', 'sheen', 'sheenRoughness', 'specularIntensity', 'transparent', 'opacity', 'alphaTest', 'side', 'ior', 'transmission']) if (from[k] !== undefined) to[k] = from[k];
+  // Selection and current highlighting are UI cues, not scene lights.
+  if (from.userData.wireJacket) to.emissiveIntensity *= 0.14;
   if (isClear(from)) {
     to.transparent = false; to.opacity = 1; to.side = THREE.DoubleSide; to.ior = 1.53;
     const lens = from.opacity <= 0.55;                      // an LED's solid epoxy bends light; a thin shell does not
@@ -335,7 +363,7 @@ export class RayTracer {
   /// Puts the traced picture on the screen, over the normal one while it is still coarse.
   show(changed) {
     const f = this.lastFade = this.fade();
-    if (changed) { if (f < 1) this.capture(); this.captured = true; }
+    if (changed) { this.capture(); this.captured = true; }
     if (f > 0) { this.present(f); this.presenting = true; }
     else if (this.presenting) { this.presenting = false; this.stage.stale = 3; }
   }

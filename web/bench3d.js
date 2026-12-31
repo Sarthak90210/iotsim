@@ -5,7 +5,7 @@ import { Cable } from './cables.js';
 import { Stage, MAT_W, MAT_D } from './stage.js';
 import { Physics, GRAMS, yawQ, qmul, qinv, turn, add, sub, times, length, turnBetween, tiltOf, headingOf } from './physics.js';
 
-const LIFT = 8, HOVER = 5.7, LEVEL = 0.05;
+const LIFT = 1.5, HOVER = 1.5, LEVEL = 0.05;
 /// Massless soles for models that stand wider than their boxes say: the sonar's holder has long feet.
 const FEET = { sonar: [[52, 2, 22, 0, 1, 0]] };
 const round = v => Math.round(v * 1000) / 1000;
@@ -39,7 +39,7 @@ export class Bench3D {
     this.marker = new THREE.Mesh(new THREE.TorusGeometry(1.7, 0.28, 10, 36), new THREE.MeshBasicMaterial({ color: '#16191b', depthTest: false, transparent: true })); this.marker.visible = false; this.marker.renderOrder = 5;
     this.halo = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: '#16191b', transparent: true, opacity: 0.9, depthWrite: false })); this.halo.visible = false; this.marker.userData.overlay = this.halo.userData.overlay = true; this.world.add(this.marker, this.halo);
     canvas.addEventListener('pointerdown', e => this.down(e)); canvas.addEventListener('pointermove', e => this.move(e)); canvas.addEventListener('pointerup', e => this.up(e)); canvas.addEventListener('pointercancel', e => this.up(e));
-    this.phys = new Physics(MAT_W, MAT_D); this.sent = ''; this.unsent = false; this.sensed = new Map(); this.sensing = 0;
+    this.phys = new Physics(MAT_W, MAT_D, { directPlacement: true }); this.sent = ''; this.unsent = false; this.sensed = new Map(); this.sensing = 0;
     canvas.addEventListener('dblclick', e => { const h = this.hit(e); if (h?.part && !h.pin && (!h.control || tiltOf(quatOf(this.parts.get(h.part).group.quaternion)) > LEVEL)) this.upright(h.part); });
     canvas.addEventListener('wheel', e => {
       const d = this.drag;
@@ -59,7 +59,6 @@ export class Bench3D {
     this.renderer.setAnimationLoop(now => {
       const ms = now - then; then = now; this.controls.update();
       this.simulate(ms);
-      for (const c of this.cables) if (c.frame()) { this.redraw(); if (!c.rope.awake) this.lie(c); }
       for (const p of this.parts.values()) if (p.frame && this.state[p.spec.id]?.rpm) { p.frame(); this.sensing = 2; this.redraw(); } else if (p.sound && this.state[p.spec.id]?.hz) { p.update(this.state[p.spec.id]); this.redraw(); }
       this.sense(now);
       if (this.stage.stale) { this.redraw(this.stage.stale); this.stage.stale = 0; }
@@ -129,22 +128,21 @@ export class Bench3D {
     for (const s of [...this.scene.parts].sort((a, b) => (b.kind === 'breadboard') - (a.kind === 'breadboard'))) this.load(s);
     this.disposeRetired(oldGroups);
     for (const p of this.parts.values()) if (p.plugged) this.seatWires(p);
-    this.rewire(); this.phys.run(1.2); for (const p of this.parts.values()) if (!p.plugged) this.sync(p, true); this.updateBounds(); this.rewire(); for (const c of this.cables) c.draw(); this.redraw(4); this.sent = this.signature(); this.unsent = false; this.sensing = 2;
+    this.phys.run(1.2); for (const p of this.parts.values()) if (!p.plugged) this.sync(p, true); this.updateBounds(); this.rewire(); this.redraw(4); this.sent = this.signature(); this.unsent = false; this.sensing = 2;
   }
   /// Goes to another state of this scene, for undo and redo. What is the same in both is left alone.
   travel(scene) {
-    const chosen = this.selected, near = (a = 0, b = 0) => Math.abs(a - b) < 0.05, close = (a = 0, b = 0) => Math.abs(a - b) < 0.01, was = new Map(this.scene.parts.map(s => [s.id, s])), wires = new Map(this.scene.wires.map(w => [`${w.a} ${w.b} ${w.color}`, w])); this.select(null); this.stopWire(); this.drag = null; this.controls.enabled = true;
+    const chosen = this.selected, near = (a = 0, b = 0) => Math.abs(a - b) < 0.05, close = (a = 0, b = 0) => Math.abs(a - b) < 0.01, was = new Map(this.scene.parts.map(s => [s.id, s])), wires = new Map(this.scene.wires.map(w => [`${w.a} ${w.b} ${w.color} ${w.bend}`, w])); this.select(null); this.stopWire(); this.drag = null; this.controls.enabled = true;
     const handId = this.phys.hand?.id;
     if (this.phys.hand) { this.phys.hand.done = null; this.phys.release(); }
-    if (this.phys.grip) this.phys.grip.rope.drop();
     this.turnGoal = null; this.pendingMove = false;
     const goneGroups = [], gone = p => { this.world.remove(p.group); goneGroups.push(p.group); this.parts.delete(p.spec.id); delete this.seen[p.spec.id]; delete this.state[p.spec.id]; this.sensed.delete(p.spec.id); this.phys.dropMover(`${p.spec.id}:moves`); this.phys.remove(p.spec.id); }, model = (a, b) => a.kind === b.kind && JSON.stringify(a.props || {}) === JSON.stringify(b.props || {}) && a.pose.in === b.pose.in;
     const place = (a, b) => near(a.x, b.x) && near(a.y, b.y) && near(a.z, b.z) && close(a.r, b.r) && (a.q || b.q ? [0, 1, 2, 3].every(k => close(a.q?.[k], b.q?.[k])) : true);
-    this.scene = { parts: scene.parts.map(s => { const o = was.get(s.id); if (!o || !model(o, s)) return s; if (s.name) o.name = s.name; else delete o.name; if (s.schematic !== undefined) o.schematic = structuredClone(s.schematic); else delete o.schematic; if (!place(o.pose, s.pose) || s.id === handId) { o.pose = s.pose; o.moved = true; } return o; }), wires: scene.wires.map(w => wires.get(`${w.a} ${w.b} ${w.color}`) || w) };
+    this.scene = { parts: scene.parts.map(s => { const o = was.get(s.id); if (!o || !model(o, s)) return s; if (s.name) o.name = s.name; else delete o.name; if (s.schematic !== undefined) o.schematic = structuredClone(s.schematic); else delete o.schematic; if (!place(o.pose, s.pose) || s.id === handId) { o.pose = s.pose; o.moved = true; } return o; }), wires: scene.wires.map(w => wires.get(`${w.a} ${w.b} ${w.color} ${w.bend}`) || w) };
     const keep = new Set(this.scene.parts); for (const p of [...this.parts.values()]) if (!keep.has(p.spec)) gone(p);
     for (const s of [...this.scene.parts].sort((a, b) => (b.kind === 'breadboard') - (a.kind === 'breadboard'))) { const p = this.parts.get(s.id), moved = s.moved; delete s.moved; if (!p) this.load(s); else if (moved || !this.phys.has(s.id)) this.place(p); }
     this.disposeRetired(goneGroups);
-    this.solids = [...this.parts.values()].flatMap(o => o.solids || []); if (this.parts.has(chosen)) this.select(chosen); this.changed();
+    this.updateBounds(); if (this.parts.has(chosen)) this.select(chosen); this.changed();
   }
   /// Builds a saved part, plugged in if that is how it was saved. Older projects say so only by `y`.
   load(spec) {
@@ -155,7 +153,10 @@ export class Bench3D {
   }
   /// Moves the camera so that every part is in view, in `ms`.
   fit(ms = 0) {
-    const box = new THREE.Box3(); for (const p of this.parts.values()) box.expandByObject(p.group); if (box.isEmpty()) box.set(new THREE.Vector3(-190, 0, -110), new THREE.Vector3(190, 0, 130));
+    const box = new THREE.Box3();
+    for (const p of this.parts.values()) box.expandByObject(p.group);
+    for (const cable of this.cables) box.expandByObject(cable.group);
+    if (box.isEmpty()) box.set(new THREE.Vector3(-190, 0, -110), new THREE.Vector3(190, 0, 130));
     const mid = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3()), el = this.renderer.domElement, { left, right, top, bottom } = this.stage.inset;
     const w = Math.max(200, el.clientWidth - left - right), h = Math.max(160, el.clientHeight - top - bottom), half = Math.tan(this.camera.fov * Math.PI / 360) * h / el.clientHeight;
     const d = Math.max(230, 1.08 * Math.max(size.x / 2 / (half * w / h), size.z / 2 / half * 0.9) + size.z / 2);
@@ -254,7 +255,8 @@ export class Bench3D {
   // Wires and shadow cameras only need the final bounds once per physics step.
   updateBounds() {
     this.solids = [...this.parts.values()].flatMap(o => o.solids || []);
-    const all = new THREE.Box3(), at = new THREE.Vector3(); for (const s of this.solids) { const r = Math.hypot(s.w, s.d) + 30; all.expandByPoint(at.set(s.x - r, 0, s.z - r)); all.expandByPoint(at.set(s.x + r, s.top + 20, s.z + r)); } if (!all.isEmpty()) this.stage.reach(all);
+    const all = new THREE.Box3(), at = new THREE.Vector3(); for (const s of this.solids) { const r = Math.hypot(s.w, s.d) + 30; all.expandByPoint(at.set(s.x - r, 0, s.z - r)); all.expandByPoint(at.set(s.x + r, s.top + 20, s.z + r)); }
+    this.partBounds = all;
   }
   /// The things on a part that move by themselves (a horn, a propeller, a sonar's target) are kept as
   /// kinematic bodies, so that they really push what is in the way.
@@ -303,14 +305,19 @@ export class Bench3D {
     if (p) {
       const riders = [...this.parts.values()].filter(o => o.plugged === id);
       this.parts.delete(id); this.retire(p); this.phys.dropMover(`${id}:moves`); this.phys.remove(id);
-      for (const o of riders) { this.build(o.spec, null); this.phys.stirPart(o.spec.id); }
-      this.solids = [...this.parts.values()].flatMap(o => o.solids || []);
+      for (const o of riders) {
+        o.spec.pose.y = 0;
+        delete o.spec.pose.q;
+        this.build(o.spec, null);
+      }
+      this.updateBounds();
+      this.lowerUnsupported();
     }
     this.select(null); this.changed();
   }
   changed(settling = false) { this.pendingMove = false; this.rewire(); this.sent = this.signature(); this.unsent = false; this.sensed.clear(); this.sensing = 2; this.on.change({ parts: this.scene.parts, wires: this.scene.wires, plugs: this.plugs() }, settling); }
   /// What the scene would have to differ in for it to be worth telling anyone.
-  signature() { return JSON.stringify([this.scene.parts.map(({ id, pose: p }) => [id, Math.round(p.x * 2), Math.round((p.y || 0) * 2), Math.round(p.z * 2), Math.round((p.r || 0) * 50), p.q?.map(v => Math.round(v * 50)), p.in]), this.plugs(), this.scene.wires.map(w => [w.a, w.b])]); }
+  signature() { return JSON.stringify([this.scene.parts.map(({ id, pose: p }) => [id, Math.round(p.x * 2), Math.round((p.y || 0) * 2), Math.round(p.z * 2), Math.round((p.r || 0) * 50), p.q?.map(v => Math.round(v * 50)), p.in]), this.plugs(), this.scene.wires.map(w => [w.a, w.b, w.bend])]); }
 
   /// Advances the physics and brings everything that moved up to date. At rest it does nothing.
   simulate(ms) {
@@ -385,70 +392,90 @@ export class Bench3D {
     const [id, name] = split(ref), p = this.parts.get(id); if (!p) return null; let at, dir = UP, fit = 'hole', frame = p.group;
     if (p.board) { const h = holeAt(name); if (!h) return null; at = [h[0], BOARD_TOP, h[1]]; } else { const pin = p.pins.find(q => q.name === name); if (!pin) return null; ({ at, dir, fit } = pin); frame = pin.frame || (p.control?.kind === 'tilt' ? p.control.mesh.parent : p.group); }
     frame.updateWorldMatrix(true, false);
-    const d = new THREE.Vector3(...dir).applyQuaternion(frame.getWorldQuaternion(new THREE.Quaternion())); return { pos: frame.localToWorld(new THREE.Vector3(...at)).addScaledVector(d, k * 14.5), dir: d, fit, on: id };
+    // A clip leaves from the side of a bare leg, clear of the component body.
+    if (fit === 'leg' && !p.downward && dir === UP) {
+      dir = [0, 0.16, at[2] < 0 ? -1 : 1];
+    }
+    const d = new THREE.Vector3(...dir).normalize().applyQuaternion(frame.getWorldQuaternion(new THREE.Quaternion())); return { pos: frame.localToWorld(new THREE.Vector3(...at)).addScaledVector(d, k * 14.5), dir: d, fit, on: id };
   }
   /// Brings the wires in line with the scene. While the hand carries a part, its wires pay out and in.
   rewire() {
     const used = new Map(), slot = ref => { const k = used.get(ref) || 0; used.set(ref, k + 1); return k; }, old = new Map(this.cables.map(c => [c.wire, c]));
-    // a loose end that is already on the bench stays where the physics has it
-    const at = (w, i) => { const ref = i ? w.b : w.a, c = old.get(w); return c && isLoose(ref) && !c.rope.ends[i].on ? (i ? c.b : c.a) : this.end(ref, slot(ref)); };
+    const at = (w, i) => {
+      const ref = i ? w.b : w.a;
+      return this.end(ref, slot(ref));
+    };
     const wires = this.scene.wires.map((w, i) => ({ w, i, a: at(w, 0), b: at(w, 1) })).filter(e => e.a && e.b);
     this.cables = wires.map(({ w, i, a, b }) => {
-      let c = old.get(w); old.delete(w); if (!c) { c = new Cable(w.color, i, this.phys); c.wire = w; this.world.add(c.group); }
+      let c = old.get(w);
+      old.delete(w);
+      if (!c) {
+        c = new Cable(w.color, i);
+        c.wire = w;
+        if (Array.isArray(w.bend) && w.bend.length === 2 && w.bend.every(Number.isFinite)) {
+          c.bend = new THREE.Vector3(w.bend[0], 0, w.bend[1]).clampLength(0, 180);
+        }
+        this.world.add(c.group);
+      }
       if (c.index !== i) { c.index = i; c.group.traverse(o => { o.userData.wire = i; }); }
-      const welded = (c, i, now) => {
-        if (!now.on) return !c.rope.ends[i].on;
-        const e = c.rope.ends[i], root = this.phys.root(now.on);
-        return !!root && e.on === now.on && e.host === root.body && !!e.joint?.isValid();
-      };
-      const same = c.rope && [[c.a, a, 0], [c.b, b, 1]].every(([was, now, i]) => welded(c, i, now) && (was === now || (was.on === now.on && was.fit === now.fit && was.pos.distanceTo(now.pos) < 0.01 && was.dir.distanceTo(now.dir) < 1e-3))); if (!same) c.set(a, b, this.solids, !!this.phys.hand || !!(a.on && b.on), this.phys.hand ? 0 : 6); return c;
+      const same = (was, now) => was && was.on === now.on && was.fit === now.fit &&
+        was.pos.distanceToSquared(now.pos) < 1e-8 && was.dir.distanceToSquared(now.dir) < 1e-8;
+      if (c.solids !== this.solids || !same(c.a, a) || !same(c.b, b)) c.set(a, b, this.solids);
+      return c;
     });
-    for (const c of old.values()) this.drop(c); this.redraw();
+    for (const c of old.values()) this.drop(c);
+    this.updateShadows();
+    this.redraw();
   }
-  /// Notes where the loose ends of a wire that came to rest lie.
-  lie(c) { [c.a, c.b].forEach((e, i) => { if (c.rope.ends[i].on) return; const key = i ? 'b' : 'a', ref = lying(e); if (c.wire && c.wire[key] !== ref) { c.wire[key] = ref; this.unsent = true; } }); }
-  /// A plug comes off its pin.
-  unplug(c, i) { c.rope.seat(i, null); const e = i ? c.b : c.a; e.on = null; c.wire[i ? 'b' : 'a'] = lying(e);
-    // Disconnect electrically now. The rest of this drag belongs to the same edit.
-    const drag = this.drag?.c === c ? this.drag : null;
-    this.changed(!!drag?.detached); if (drag) drag.detached = true;
+  updateShadows() {
+    const bounds = this.partBounds?.clone() ?? new THREE.Box3();
+    for (const cable of this.cables) bounds.union(cable.geometry.boundingBox);
+    if (!bounds.isEmpty()) this.stage.reach(bounds);
   }
-  /// A wire in the hand. A seated plug gives a little, then comes off; after that it goes where the mouse goes.
   tug(d, e) {
-    const c = d.c, r = c.rope, far = Math.hypot(e.clientX - d.x, e.clientY - d.y);
+    const c = d.c, far = Math.hypot(e.clientX - d.x, e.clientY - d.y);
+    if (!d.held && far < 4) return;
     if (d.type === 'wire') {
       this.pointRay(e);
-      if (!d.held) { if (far < 5) return; d.held = true; r.take(d.link, true); }
-      const at = this.onPlane(Math.max(d.high, 14));
-      if (at && this.phys.grip) {
-        this.phys.grip.to = vec(at);
-        const length = at.distanceTo(c.a.out) + at.distanceTo(c.b.out) + 20;
-        if (length > r.want) r.measure(length);
-      }
+      const at = this.onPlane(d.start.y);
+      if (!at) return;
+      d.held = true;
+      c.bend = at.sub(d.start).add(d.bend).clampLength(0, 180);
+      c.draw();
+      this.redraw();
       return;
     }
-    const over = this.hit(e), end = d.i ? c.b : c.a, reach = end.out.distanceTo(end.pos);
-    if (!d.held) {
-      if (end.on) {
-        d.rest ||= { out: end.out.clone(), dir: end.dir.clone() };
-        const slack = d.rest.out.clone().addScaledVector(d.rest.dir, Math.min(2.5, far * 0.14));
-        r.carry(d.i, vec(slack), vec(d.rest.dir));
-        const key = d.i ? 'b' : 'a', source = c.wire[key], other = c.wire[d.i ? 'a' : 'b'];
-        const onto = over?.pin && (this.plugs().find(p => p.a === over.pin)?.b ?? over.pin);
-        const destination = over?.pin && onto !== source && onto !== other && this.free(over.pin);
-        // A neighboring pin may be closer than the free-space pull threshold.
-        const reconnect = far >= 4 && destination && destination !== source && destination !== other;
-        if (far < 18 && !reconnect) return;
-        this.unplug(c, d.i);
-      } else if (far < 4) return;
-      d.held = true; r.take(d.i, false);
+    const over = this.hit(e), key = d.i ? 'b' : 'a';
+    if (!d.held && c[key].on) {
+      if (far < 18 && (!over?.pin || over.pin === c.wire[key])) return;
+      c.wire[key] = lying(c[key]);
+      this.changed();
+      d.detached = true;
     }
-    const g = this.phys.grip; if (!g) return; const pin = over?.pin && this.end(over.pin), dir = pin ? pin.dir : UPWARD, mouth = pin ? pin.pos.clone().addScaledVector(dir, 4) : this.onPlane(10); if (!mouth) return;
-    d.over = pin ? over.pin : null; this.marker.visible = !!pin; if (pin) { this.marker.position.copy(pin.pos).addScaledVector(dir, 0.3); this.marker.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), dir); }
-    g.to = vec(mouth.addScaledVector(dir, reach)); g.dir = vec(dir); this.reachOut(c, d.i, g.to); this.on.hover({ x: e.clientX, y: e.clientY, text: pin ? `Let go to plug into ${over.label}` : 'Let go to leave it here' });
+    d.held = true;
+    const pin = over?.pin && this.end(over.pin);
+    d.over = pin ? over.pin : null;
+    this.marker.visible = !!pin;
+    if (pin) {
+      this.marker.position.copy(pin.pos).addScaledVector(pin.dir, 0.3);
+      this.marker.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), pin.dir);
+    }
+    const end = c[key];
+    const height = end.fit === 'post' ? 3.5 : 1.9;
+    const at = this.onPlane(height);
+    if (!at) return;
+    at.x = THREE.MathUtils.clamp(at.x, -MAT_W / 2 + 24, MAT_W / 2 - 24);
+    at.z = THREE.MathUtils.clamp(at.z, -MAT_D / 2 + 24, MAT_D / 2 - 24);
+    const other = d.i ? c.a : c.b;
+    const dir = other.out.clone().sub(at).setY(0);
+    if (dir.lengthSq() < 1) dir.set(1, 0, 0);
+    d.loose = { pos: at, dir: dir.normalize(), fit: end.fit, on: null };
+    end.pos.copy(pin ? pin.pos : at);
+    end.dir.copy(pin ? pin.dir : dir);
+    c.draw();
+    this.redraw();
+    this.on.hover({ x: e.clientX, y: e.clientY, text: pin ? `Let go to plug into ${over.label}` : 'Let go to leave it here' });
   }
-  /// Gives a wire in the hand enough slack to follow the pointer.
-  reachOut(c, i, to) { const other = i ? c.a : c.b, need = other.out.distanceTo(new THREE.Vector3(...to)) * 1.06 + 12; if (need > c.rope.want) c.rope.measure(need); }
   drop(c) { this.world.remove(c.group); c.dispose(); }
 
   /// Snap by screen distance so a terminal remains easy to reach when zoomed out.
@@ -495,9 +522,9 @@ export class Bench3D {
     const hits = this.ray.intersectObjects([...this.parts.values()].flatMap(p => p.targets), false).concat(this.ray.intersectObjects(this.cables.filter(c => c !== this.drag?.c).map(c => c.group), true)).sort((a, b) => a.distance - b.distance); if (!hits.length) return snap;
     // a plug is a thing to pull on, or, with a wire in the hand, the pin it sits on
     const top = hits[0].object.userData, ref = top.end !== undefined && this.scene.wires[top.wire]?.[top.end ? 'b' : 'a']; if (ref) { const [id, name] = split(ref), seated = isLoose(ref) ? {} : { pin: ref, part: id, label: this.pinOf(ref).pin?.label ?? `hole ${name}` }; if (!this.wireFrom && !this.drag?.c) return { wire: top.wire, end: top.end, ...seated }; if (seated.pin) return seated; }
-    // From overhead views a wire tube exits across the connector cap; still grab a plug right behind it.
+    // Projected cable arches can obscure a connector in overhead views.
     if (!this.wireFrom && !this.drag?.c && top.wire !== undefined && top.end === undefined && !top.part) {
-      const plugHit = hits.find(h => h.object.userData.end !== undefined && h.distance < hits[0].distance + 5);
+      const plugHit = hits.find(h => h.object.userData.end !== undefined && (h.object.userData.wire === top.wire || h.distance < hits[0].distance + 45));
       if (plugHit) {
         const pu = plugHit.object.userData, pref = this.scene.wires[pu.wire]?.[pu.end ? 'b' : 'a'];
         if (pref) { const [id, name] = split(pref), seated = isLoose(pref) ? {} : { pin: pref, part: id, label: this.pinOf(pref).pin?.label ?? `hole ${name}` }; return { wire: pu.wire, end: pu.end, ...seated }; }
@@ -520,7 +547,7 @@ export class Bench3D {
   down(e) {
     if (e.button) return; const h = this.hit(e), el = this.renderer.domElement; this.pressed = [e.clientX, e.clientY];
     const c = h?.wire !== undefined && this.cables.find(c => c.index === h.wire);
-    if (c && !this.wireFrom) { this.controls.enabled = false; this.select(null, h.wire); this.drag = h.end !== undefined ? { type: 'plug', c, i: h.end, x: e.clientX, y: e.clientY } : { type: 'wire', c, link: c.link(h.point), high: h.point.y, x: e.clientX, y: e.clientY }; el.setPointerCapture(e.pointerId); return; }
+    if (c && !this.wireFrom) { this.controls.enabled = false; this.select(null, h.wire); this.drag = h.end !== undefined ? { type: 'plug', c, i: h.end, x: e.clientX, y: e.clientY } : { type: 'wire', c, start: h.point.clone(), bend: c.bend?.clone() || new THREE.Vector3(), x: e.clientX, y: e.clientY }; el.setPointerCapture(e.pointerId); return; }
     if (h?.pin) { this.controls.enabled = false; this.drag = { type: 'pin', x: e.clientX, y: e.clientY }; el.setPointerCapture(e.pointerId); if (!this.wireFrom) this.wireFrom = h.pin; else { if (h.pin !== this.wireFrom) this.connect(this.wireFrom, h.pin); this.stopWire(); } return; }
     if (h?.grip) {
       const g = h.grip, p = this.parts.get(h.part); this.controls.enabled = false; this.select(h.part); this.drag = { type: 'grip', p, g, x: e.clientX, y: e.clientY, v: dialPosition(p, g) }; el.setPointerCapture(e.pointerId);
@@ -619,10 +646,10 @@ export class Bench3D {
     if (!d.moved) {
       d.moved = true; d.wheel = 0; const s = d.p.spec.pose, id = d.p.spec.id;
       d.r = s.r || 0;
-      if (d.p.plugged) { d.h = s.y || 0; d.dx = s.x - d.at.x; d.dz = s.z - d.at.z; s.y = d.h; delete s.q; d.p = this.build(d.p.spec, null); }
+      if (d.p.plugged) { d.dx = s.x - d.at.x; d.dz = s.z - d.at.z; delete s.q; d.p = this.build(d.p.spec, null); }
       else {
         // where it would stand if it were upright, so that a fallen part does not jump as it is picked up
-        const com = this.phys.centre(id), up = turn(yawQ(d.r), this.phys.localCentre(id)); d.h = Math.max(0, com[1] - up[1]); d.dx = com[0] - up[0] - d.at.x; d.dz = com[2] - up[2] - d.at.z;
+        const com = this.phys.centre(id), up = turn(yawQ(d.r), this.phys.localCentre(id)); d.dx = com[0] - up[0] - d.at.x; d.dz = com[2] - up[2] - d.at.z;
       }
       const now = this.phys.pose(id); this.phys.hold(id, now.pos, now.quat);
     }
@@ -630,13 +657,24 @@ export class Bench3D {
   }
   aim(d) {
     this.motionUntil = performance.now() + 220;
-    let p = d.p; const x = Math.max(-MAT_W / 2 + 10, Math.min(MAT_W / 2 - 10, d.to[0])), z = Math.max(-MAT_D / 2 + 5, Math.min(MAT_D / 2 - 5, d.to[1])), id = p.spec.id;
+    let p = d.p;
+    const id = p.spec.id;
+    const [x, z] = this.onMat(p, d.to[0], d.to[1], d.r);
     const fit = d.wheel <= 0 ? this.findFit(p, x, z, d.r) : null; d.fit = fit;
     // over holes that take it, it shows the legs it will have in them
     if (!!fit !== p.downward) p = d.p = this.rebuildHeld(p, fit ? fit.board : null);
     if (fit) this.phys.aim([fit.x, fit.y + HOVER, fit.z], yawQ(fit.r), fit.board);
-    else this.phys.aim([x, Math.max(0, Math.max(d.h, this.over(p, x, z, d.r)) + LIFT + d.wheel), z], yawQ(d.r));
-    if (this.selected === id) this.showHalo(p);
+    else this.phys.aim([x, Math.max(0, this.over(p, x, z, d.r) + Math.max(0, LIFT + d.wheel)), z], yawQ(d.r));
+    this.syncPlacement(id);
+  }
+  syncPlacement(id) {
+    for (const part of this.parts.values()) {
+      if (part.spec.id === id || part.plugged === id) this.sync(part, true);
+    }
+    this.updateBounds();
+    this.rewire();
+    this.sensing = 2;
+    if (this.selected === id) this.showHalo(this.parts.get(id));
   }
   /// Changes the model of the part in the hand without letting go of it.
   rebuildHeld(old, board) {
@@ -645,11 +683,50 @@ export class Bench3D {
     const minY = Math.min(...(p.hull || []).map(h => h[4] - h[1] / 2)), nowY = this.phys.pose(p.spec.id).pos[1];
     this.phys.shift(p.spec.id, Math.max(old.hull[0][4] - p.hull[0][4], -nowY - Math.min(0, minY))); this.sync(p); return p;
   }
-  /// The height of the breadboard under a part held at (x, z), which a hand lifts it over.
-  over(p, x, z, r) {
-    if (p.board) return 0; const c = Math.cos(r), s = Math.sin(r); let top = 0;
-    for (const [w, , d, hx, , hz] of p.hull || []) for (const b of this.parts.values()) if (b.board && tiltOf(quatOf(b.group.quaternion)) < LEVEL && (!this.phys.awake(b.spec.id) || b.group.position.y < 0.5)) { const cx = x + hx * c + hz * s, cz = z - hx * s + hz * c, hw = Math.abs(w / 2 * c) + Math.abs(d / 2 * s), hd = Math.abs(w / 2 * s) + Math.abs(d / 2 * c); for (const o of b.solids) if (Math.abs(cx - o.x) < hw + Math.abs(o.w * o.c) + Math.abs(o.d * o.s) && Math.abs(cz - o.z) < hd + Math.abs(o.w * o.s) + Math.abs(o.d * o.c)) top = Math.max(top, o.top - 0.8); }
+  // Project each rotated hull onto the desk. Keep the whole part on the mat,
+  // including models whose origin is at a corner or a mounting pin.
+  footprint(p, r) {
+    const c = Math.cos(r), s = Math.sin(r);
+    return (p.hull || []).map(([w, , d, x, , z]) => ({
+      x: x * c + z * s, z: z * c - x * s,
+      w: (Math.abs(w * c) + Math.abs(d * s)) / 2,
+      d: (Math.abs(w * s) + Math.abs(d * c)) / 2,
+    }));
+  }
+  onMat(p, x, z, r) {
+    for (const box of this.footprint(p, r)) {
+      x = THREE.MathUtils.clamp(x, -MAT_W / 2 + box.w - box.x, MAT_W / 2 - box.w - box.x);
+      z = THREE.MathUtils.clamp(z, -MAT_D / 2 + box.d - box.z, MAT_D / 2 - box.d - box.z);
+    }
+    return [x, z];
+  }
+  over(p, x, z, r, ceiling = Infinity) {
+    let top = 0;
+    const footprint = this.footprint(p, r);
+    for (const other of this.parts.values()) {
+      if (other === p || other.plugged === p.spec.id) continue;
+      for (const o of other.solids) {
+        if (o.top - 0.8 > ceiling) continue;
+        const w = Math.abs(o.w * o.c) + Math.abs(o.d * o.s);
+        const d = Math.abs(o.w * o.s) + Math.abs(o.d * o.c);
+        if (footprint.some(box => Math.abs(x + box.x - o.x) < box.w + w &&
+            Math.abs(z + box.z - o.z) < box.d + d)) top = Math.max(top, o.top - 0.8);
+      }
+    }
     return top;
+  }
+  // Re-seat a stack from the bottom up after its support moves away.
+  lowerUnsupported() {
+    const raised = [...this.parts.values()].filter(p => !p.plugged && p.group.position.y > 0.3 &&
+      tiltOf(quatOf(p.group.quaternion)) < LEVEL);
+    raised.sort((a, b) => a.group.position.y - b.group.position.y);
+    for (const p of raised) {
+      const { x, y, z } = p.group.position;
+      const floor = this.over(p, x, z, p.spec.pose.r || 0, y + 0.1);
+      if (floor >= y - 0.1) continue;
+      this.phys.shift(p.spec.id, floor - y);
+      this.syncPlacement(p.spec.id);
+    }
   }
   /// Pointer angle in degrees clockwise around a rotary encoder's shaft, or null too close to the middle.
   spinAngle(p, e) {
@@ -661,20 +738,44 @@ export class Bench3D {
   }
   up(e) {
     const d = this.drag;
-    if (d?.type === 'plug' && d.held && e?.type === 'pointerup') d.over = this.hit(e)?.pin ?? null;
+    if (d?.type === 'part' && d.moved && e?.type === 'pointerup') {
+      this.pointRay(e);
+      this.carry(d, e);
+    }
+    if (d?.held && d.c && e?.type === 'pointerup') this.tug(d, e);
     else if (d?.type === 'plug' && e?.type === 'pointercancel') d.over = null;
     this.drag = null; this.controls.enabled = true; if (!d) return; if (d.c) { this.letGo(d); return; } const id = d.p?.spec.id;
     if (d.type === 'pin' && d.dragged && this.wireFrom && e?.type === 'pointerup') { const h = this.hit(e); if (h?.pin && h.pin !== this.wireFrom) { this.connect(this.wireFrom, h.pin); this.stopWire(); } return; }
     if (d.type === 'part' && d.moved) {
-      this.pendingMove = true; this.phys.release(!d.fit); if (d.fit) this.plug(d.p, d.fit);
+      this.pendingMove = true;
+      if (!d.fit && this.phys.hand) {
+        const [x, , z] = this.phys.hand.pos;
+        this.phys.aim([x, this.over(d.p, x, z, d.r), z], yawQ(d.r));
+        this.syncPlacement(id);
+      }
+      this.phys.release();
+      if (d.fit) this.plug(d.p, d.fit);
+      this.lowerUnsupported();
       this.unsent = true; if (this.selected === id) this.showHalo(this.parts.get(id));
     }
     if (d.type === 'grip' && d.g.kind === 'push') { d.g.show(false); this.on.touch(id, { [d.g.name]: false }); }
     if (d.type === 'press') this.on.touch(id, 0); if (d.type === 'spin') this.on.touch(id, [d.angle, 0]); if (d.type === 'horn' || d.type === 'turn' || d.type === 'key') this.on.touch(id, null); if (d.type === 'stick') this.on.touch(id, [0, 0, 0]); this.sensing = 2; this.on.hover(null); this.redraw();
   }
-  letGo({ c, i, held, over, rest, detached = false }) {
-    this.marker.visible = false; this.on.hover(null); this.redraw(); if (!held) { if (rest) c.rope.carry(i, vec(rest.out), vec(rest.dir)); return; }
-    this.pendingMove = !detached; c.rope.drop(); const key = i ? 'b' : 'a', other = c.wire[i ? 'a' : 'b'], to = over && this.free(over); if (to && to !== other) { c.wire[key] = to; this.changed(detached); } else this.unsent = true;
+  letGo({ c, i, held, over, loose, detached = false }) {
+    this.marker.visible = false;
+    this.on.hover(null);
+    this.redraw();
+    if (!held) return;
+    if (i === undefined) {
+      c.wire.bend = [round(c.bend.x), round(c.bend.z)];
+      this.changed();
+      return;
+    }
+    const key = i ? 'b' : 'a', other = c.wire[i ? 'a' : 'b'];
+    const to = over && this.free(over);
+    if (to && to !== other) c.wire[key] = to;
+    else if (loose) c.wire[key] = lying(loose);
+    this.changed(detached);
   }
   stopWire() { this.wireFrom = null; if (this.wirePreview) this.wirePreview.visible = false; this.marker.visible = false; this.redraw(); }
   /// The place a hand would really use: a wire for a plugged-in leg goes to a free hole of the same strip,
@@ -749,9 +850,11 @@ export class Bench3D {
   turnTo(p, r) {
     this.pendingMove = true;
     this.turnGoal = { id: p.spec.id, r };
-    const id = p.spec.id, com = this.phys.centre(id), up = turn(yawQ(r), this.phys.localCentre(id)), x = com[0] - up[0], z = com[2] - up[2];
-    const reach = Math.max(...(p.hull || [[0, 0, 0, 0, 0, 0]]).map(([w, h, d]) => Math.hypot(w, h, d) / 2)), fallen = tiltOf(quatOf(p.group.quaternion)) > LEVEL;
-    this.phys.hold(id, [x, Math.max(0, com[1] - up[1], this.over(p, x, z, r)) + (fallen ? reach : LIFT / 2), z], yawQ(r), 0.45);
+    const id = p.spec.id, com = this.phys.centre(id), up = turn(yawQ(r), this.phys.localCentre(id));
+    const [x, z] = this.onMat(p, com[0] - up[0], com[2] - up[2], r);
+    this.phys.hold(id, [x, this.over(p, x, z, r), z], yawQ(r), 0.45);
+    this.syncPlacement(id);
+    this.lowerUnsupported();
     // once upright, it goes down where it was, into the holes if they take it
     this.phys.hand.done = () => { this.turnGoal = null; const now = this.parts.get(id); if (now) { this.sync(now); const s = now.spec.pose, fit = this.findFit(now, s.x, s.z, r, false); if (fit) this.plug(now, fit); } };
     this.unsent = true;

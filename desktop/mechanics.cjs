@@ -119,31 +119,17 @@ async function installHelpers(page) {
         const seenWires = new Set();
         for (const c of b.cables) {
           seenWires.add(c.wire);
-          if (!c.rope) { issues.push(`cable ${c.index} missing rope`); continue; }
-          const pts = new Float32Array((c.rope.n + 1) * 3);
-          c.rope.points(pts);
-          if (!finite(pts)) issues.push(`cable ${c.index} non-finite rope points`);
-          if (c.pos && !finite(c.pos.array)) issues.push(`cable ${c.index} non-finite mesh positions`);
-          for (let i = 0; i < 2; i++) {
-            const ref = i ? c.wire.b : c.wire.a;
-            const end = c.rope.ends[i];
-            const e = i ? c.b : c.a;
-            const info = c.rope.end(i);
-            if (!finite(info.out) || !finite(info.dir)) issues.push(`cable ${c.index} end ${i} non-finite`);
-            if (ref[0] !== '@') {
-              const partId = ref.slice(0, ref.indexOf('.'));
-              const expectedRoot = b.phys.root(partId)?.body;
-              if (end.on !== partId) issues.push(`cable ${c.index} end ${i} (${ref}) rope.on=${end.on} expected ${partId}`);
-              if (!e.on) issues.push(`cable ${c.index} end ${i} (${ref}) cable.on is null`);
-              if (!expectedRoot) issues.push(`cable ${c.index} end ${i} (${ref}) missing root body`);
-              else if (end.host !== expectedRoot) issues.push(`cable ${c.index} end ${i} (${ref}) detached host`);
-              if (!end.joint?.isValid()) issues.push(`cable ${c.index} end ${i} (${ref}) invalid weld joint`);
-              // Seated plug physical position should match pin mouth end.out within tolerance
-              const drift = Math.hypot(info.out[0] - e.out.x, info.out[1] - e.out.y, info.out[2] - e.out.z);
-              if (drift > 2.5) issues.push(`cable ${c.index} end ${i} (${ref}) physical/visual drift ${drift.toFixed(2)}mm`);
-            } else {
-              if (end.on !== null) issues.push(`cable ${c.index} end ${i} loose ref ${ref} has rope.on=${end.on}`);
-            }
+          if (!finite(c.p) || !finite(c.pos.array)) issues.push(`cable ${c.index} non-finite geometry`);
+          for (const key of ['a', 'b']) {
+            const ref = c.wire[key], end = c[key];
+            const expected = b.end(ref);
+            if (!expected || end.on !== expected.on) issues.push(`cable ${c.index} detached from ${ref}`);
+            const offset = key === 'a' ? 0 : c.p.length - 3;
+            const drift = Math.hypot(...end.out.toArray().map((v, k) => v - c.p[offset + k]));
+            if (!Number.isFinite(drift) || drift > 0.001) issues.push(`cable ${c.index} gap at ${ref}`);
+            const connector = c.ends[key === 'a' ? 0 : 1];
+            if (expected && connector.userData.kind !== 'splice' && connector.position.distanceTo(expected.pos) > 0.2)
+              issues.push(`cable ${c.index} connector displaced from ${ref}`);
           }
         }
         if (seenWires.size !== b.scene.wires.length) {
@@ -156,9 +142,6 @@ async function installHelpers(page) {
           hasHand: !!b.phys.hand,
           hasGrip: !!b.phys.grip,
           awakeParts: [...b.parts.keys()].filter(id => b.phys.awake(id)),
-          awakeRopes: b.cables.filter(c => c.rope?.awake).length,
-          restless: b.cables.filter(c => c.rope?.awake).map(({ wire, rope: r }) => ({ wire: wire && wire.a + '>' + wire.b, for: +r.restless.toFixed(2),
-            still: r.still, mmPerS: +r.speed.toFixed(1), slack: +(r.want - r.length).toFixed(2), rub: r.rub, sliding: r.ends.map(e => e.left), hosts: r.ends.map(e => e.on) })),
           ghosts: [...b.phys.ghosts],
         };
       },
@@ -232,7 +215,7 @@ async function waitRest(page, max = 18000) {
   while (await page.evaluate(() => lab.bench.phys.busy() || lab.bench.unsent)) {
     if (Date.now() - t0 > max) {
       const info = await page.evaluate(() => ({ ...mk.audit(), steps: lab.bench.phys.steps }));
-      throw new Error(`Did not reach sleep within ${max}ms: steps=${info.steps} busy=${info.busy} unsent=${info.unsent} hand=${info.hasHand} grip=${info.hasGrip} awakeParts=${JSON.stringify(info.awakeParts)} awakeRopes=${info.awakeRopes} restless=${JSON.stringify(info.restless)}`);
+      throw new Error(`Did not reach sleep within ${max}ms: steps=${info.steps} busy=${info.busy} unsent=${info.unsent} hand=${info.hasHand} grip=${info.hasGrip} awakeParts=${JSON.stringify(info.awakeParts)}`);
     }
     await page.waitForTimeout(30);
   }
@@ -242,7 +225,7 @@ async function waitRest(page, max = 18000) {
 async function assertClean(page, label) {
   const a = await page.evaluate(() => mk.audit());
   assert.deepEqual(a.issues, [], `${label} audit issues: ${a.issues.join('; ')}`);
-  assert.equal(a.busy, false, `${label} should be asleep (awakeParts=${JSON.stringify(a.awakeParts)}, awakeRopes=${a.awakeRopes}, hand=${a.hasHand}, grip=${a.hasGrip})`);
+  assert.equal(a.busy, false, `${label} should be asleep (awakeParts=${JSON.stringify(a.awakeParts)}, hand=${a.hasHand}, grip=${a.hasGrip})`);
   assert.equal(a.unsent, false, `${label} unsent should be false`);
   assert.equal(a.hasHand, false, `${label} hand should be null`);
   assert.equal(a.hasGrip, false, `${label} grip should be null`);
@@ -626,7 +609,7 @@ async function runSuiteMechanics(page, tmp) {
     return `peak speed ${peak.toFixed(1)} mm/s`;
   });
 
-  await runCase('collisions: drag servo into servo and push near wired esp32', async () => {
+  await runCase('direct placement keeps neighboring wired servo fixed', async () => {
     const parts = [
       { id: 's1', kind: 'servo', props: {}, pose: { x: -65, z: 0, r: 0 } },
       { id: 's2', kind: 'servo', props: {}, pose: { x: -5, z: 0, r: 0 } },
@@ -644,9 +627,10 @@ async function runSuiteMechanics(page, tmp) {
     await dragPart(page, 's1', 15, 0, { steps: 35 });
     await waitRest(page, 18000);
     const s2After = await page.evaluate(() => lab.bench.phys.pose('s2').pos[0]);
-    assert.ok(s2After > s2Before + 5, `s1 did not push s2: ${s2Before.toFixed(1)} -> ${s2After.toFixed(1)}`);
+    assert.equal(s2After, s2Before, 'dragging across another part displaced it');
+    assert.ok(await page.evaluate(() => lab.bench.phys.pose('s1').pos[0] > 0), 'dragged servo failed to follow pointer');
     await assertClean(page, 'post-collision');
-    return `s2 pushed ${(s2After - s2Before).toFixed(1)}mm`;
+    return `s2 drift ${(s2After - s2Before).toFixed(1)}mm`;
   });
 
   await runCase('moving wired breadboard with riders keeps plugs and welds intact', async () => {
@@ -1105,6 +1089,64 @@ async function runSuiteHistory(page, tmp) {
   });
 }
 
+async function runPlacement(page, tmp) {
+  currentSuite = 'placement';
+  await runCase('supply and LED stay level and wires retract after a long drag', async () => {
+    const parts = [
+      { id: 'psu', kind: 'supply', props: {}, pose: { x: 35, z: -65, r: 0 } },
+      { id: 'led', kind: 'led', props: {}, pose: { x: -30, z: 80, r: Math.PI } },
+    ];
+    const wires = [
+      { a: 'psu.+', b: 'led.A', color: '#c4281f' },
+      { a: 'psu.-', b: 'led.K', color: '#1d2022' },
+    ];
+    await openFreshProject(page, tmp, 'mk-placement', { parts, wires });
+    await page.evaluate(() => mk.view([30, 300, 260], [0, 0, 0]));
+    await page.waitForTimeout(350);
+    const lengths = () => page.evaluate(() => lab.bench.cables.map(({ p }) => {
+      let length = 0;
+      for (let i = 3; i < p.length; i += 3) length += Math.hypot(p[i] - p[i-3], p[i+1] - p[i-2], p[i+2] - p[i-1]);
+      return length;
+    }));
+    const before = await lengths();
+    assert.equal(before.length, 2);
+    await dragPart(page, 'psu', 135, -80, { steps: 6 });
+    await dragPart(page, 'psu', 35, -65, { steps: 6 });
+    await waitRest(page);
+    const after = await lengths();
+    for (const [i, length] of after.entries()) assert.ok(Math.abs(length - before[i]) < 4, 'wire kept excess slack');
+    const led = await page.evaluate(() => lab.bench.phys.pose('led'));
+    assert.deepEqual(led.pos.map(Math.round), [-30, 0, 80]);
+    assert.ok(Math.abs(led.quat[0]) + Math.abs(led.quat[2]) < 0.001);
+    await assertClean(page, 'supply and LED');
+  });
+
+  await runCase('a manual wire bend survives undo, redo and scene reload', async () => {
+    const point = await page.evaluate(() => {
+      const cable = lab.bench.cables[0];
+      const middle = (cable.p.length - 3) / 2;
+      return mk.screen(...cable.p.slice(middle, middle + 3));
+    });
+    await page.mouse.move(point.x, point.y);
+    await page.mouse.down();
+    assert.equal(await page.evaluate(() => lab.bench.drag?.type), 'wire');
+    await page.mouse.move(point.x + 68, point.y + 24, { steps: 5 });
+    await page.mouse.up();
+    const bends = () => page.evaluate(() => lab.bench.scene.wires.map(w => w.bend || null));
+    const bent = await bends();
+    assert.equal(bent.filter(Boolean).length, 1);
+    await page.keyboard.press('Control+z');
+    await waitRest(page);
+    assert.deepEqual(await bends(), [null, null]);
+    await page.keyboard.press('Control+y');
+    await waitRest(page);
+    assert.deepEqual(await bends(), bent);
+    await page.evaluate(() => lab.bench.setScene(structuredClone(lab.bench.scene)));
+    assert.deepEqual(await bends(), bent);
+    await assertClean(page, 'reloaded bend');
+  });
+}
+
 async function main() {
   const only = process.argv.find(a => a.startsWith('--only='))?.slice(7)?.split(',');
   const tmp = fs.mkdtempSync(path.join(process.cwd(), '.electron-mechanics-'));
@@ -1141,6 +1183,7 @@ async function main() {
     console.log('Ready', await page.evaluate(() => lab.bench.stage.gpu), 'port', port);
     await installHelpers(page);
 
+    if (!only || only.includes('placement')) await runPlacement(page, tmp);
     if (!only || only.includes('rewires')) await runSuiteRewires(page, tmp);
     if (!only || only.includes('mechanics')) await runSuiteMechanics(page, tmp);
     if (!only || only.includes('history')) await runSuiteHistory(page, tmp);

@@ -77,26 +77,21 @@ function stacked(cable, e) {
   return 0;
 }
 
-/// The length a wire between two plugs is given: enough to hang a little, and to climb what is in the way.
-const slack = (a, b, solids) => {
-  const span = a.out.distanceTo(b.out); let climb = 0; const v = new THREE.Vector3();
-  for (let i = 3; i < 18; i++) { v.copy(a.out).lerp(b.out, i / 20); for (const s of solids) if (over(s, v.x, v.z)) climb = Math.max(climb, s.top - Math.max(a.out.y, b.out.y)); }
-  return Math.max(span * 1.12 + 30 + climb * 1.5, 45);
-};
 const over = (s, x, z) => { const dx = x - s.x, dz = z - s.z; return Math.abs(dx * s.c - dz * s.s) < s.w && Math.abs(dx * s.s + dz * s.c) < s.d; };
 
-/// What a wire looks like. Where it is, is up to its `rope` in the physics world.
+/// A jumper follows its connectors without exerting forces on parts.
 export class Cable {
-  constructor(color, index, phys) {
-    this.phys = phys; this.geometry = new THREE.BufferGeometry(); this.group = new THREE.Group(); this.ends = [null, null]; this.index = index; this.setColor(color); live.add(this);
+  constructor(color, index) {
+    this.geometry = new THREE.BufferGeometry(); this.group = new THREE.Group(); this.ends = [null, null]; this.index = index; this.setColor(color); live.add(this);
   }
   setColor(color) {
     const tint = wireColor(color, this.index), sheen = tint.clone().lerp(new THREE.Color('#ffffff'), 0.58), now = '#' + tint.getHexString(); if (now === this.color) return; this.color = now;
     // soft velvety silicone jacket sheen rather than hard plastic gloss
     const m = new THREE.MeshPhysicalMaterial({ color: tint, vertexColors: true, roughness: 0.46, clearcoat: 0.16, clearcoatRoughness: 0.44, sheen: 0.85, sheenRoughness: 0.48, sheenColor: sheen, envMap: studio, envMapIntensity: 0.48, emissive: '#000' });
+    m.userData.wireJacket = true;
     this.material?.dispose(); this.material = m; if (this.tube) this.tube.material = m;
     this.plugMaterial?.dispose(); this.plugMaterial = null;
-    for (const i of [0, 1]) if (this.ends[i]) { this.group.remove(this.ends[i]); this.ends[i] = null; } if (this.rope) [this.a, this.b].forEach((e, i) => this.placeEnd(e, i));
+    for (const i of [0, 1]) if (this.ends[i]) { this.group.remove(this.ends[i]); this.ends[i] = null; } if (this.a) [this.a, this.b].forEach((e, i) => this.placeEnd(e, i));
   }
   /// The tube's mesh for `n` links.
   skin(n) {
@@ -121,6 +116,8 @@ export class Cable {
         }
         obj.traverse(o => { if (o.material === TINT) o.material = this.plugMaterial; });
       }
+      // Adjacent legs are only 2.54 mm apart.
+      if (kind === 'leg') obj.scale.set(0.52, 1, 0.52);
       this.ends[i] = obj;
       this.ends[i].userData.kind = kind; this.ends[i].traverse(o => { o.userData.wire = this.index; o.userData.end = i; }); this.group.add(this.ends[i]);
     }
@@ -135,33 +132,45 @@ export class Cable {
       e.out.addScaledVector(e.dir, 3.4).add(_side);
     }
   }
-  /// Moves the ends. `a` and `b` are { pos, dir, fit, on }: the mouth of the plug, the way the wire leaves it,
-  /// the kind of plug, and the part it sits on, or null for a loose one. `pay` lets the wire change its length.
-  /// `spare` is extra length for a wire that has to grow. A part that creeps to rest then needs no further
-  /// growth, which would wake the wire, tug the part and start the creep again.
-  set(a, b, solids, pay = false, spare = 0) {
-    const was = [this.a, this.b], fresh = !this.rope; this.a = a; this.b = b; [a, b].forEach((e, i) => { e.dir.normalize(); this.placeEnd(e, i); });
-    if (!this.rope) { this.rope = this.phys.wire(this.path(solids), ...[a, b].map((e, i) => ({ out: [...e.out], dir: [...e.dir], reach: this.ends[i]?.userData.kind === 'splice' ? 3.5 : Math.max(2, e.out.distanceTo(e.pos)), on: e.on }))); this.skin(this.rope.n); }
-    else [a, b].forEach((e, i) => { if (!e.on || e === was[i]) return; const seated = this.rope.ends[i].on; if (seated !== e.on) this.rope.seat(i, e.on); this.rope.carry(i, [...e.out], [...e.dir], seated ? 16 : 33); });
-    if (pay) { const need = slack(a, b, solids); if (need > this.rope.want + 0.5) this.rope.measure(need + (fresh ? 0 : spare)); }
+  set(a, b, solids) {
+    this.a = a;
+    this.b = b;
+    this.solids = solids;
+    if (!this.p) this.skin(32);
     this.draw();
   }
-  /// Thrown down in a loose curve: each wire bows its own way, as no two real ones lie alike.
-  path(solids) {
-    const { a, b } = this, span = a.out.distanceTo(b.out), total = slack(a, b, solids), side = new THREE.Vector3(a.out.z - b.out.z, 0, b.out.x - a.out.x), k = Math.abs(this.index * 0.618 + 0.31) % 1, bow = (this.index % 2 ? 1 : -1) * Math.min(34, span * (0.06 + 0.12 * k)); if (side.lengthSq() < 1e-4) side.set(1, 0, 0); else side.normalize();
-    const curve = reach => { const mid = [a.out.clone().addScaledVector(a.dir, reach).addScaledVector(side, bow), b.out.clone().addScaledVector(b.dir, reach).addScaledVector(side, bow)], c = new THREE.CubicBezierCurve3(a.out, ...mid, b.out); return c.getPoints(48).map((v, i) => { let y = Math.max(RADIUS * 1.1, v.y); if (i > 3 && i < 45) for (const s of solids) if (over(s, v.x, v.z)) y = Math.max(y, s.top + 2); return [v.x, y, v.z]; }); };
-    const long = pts => pts.reduce((l, q, i) => (i ? l + Math.hypot(q[0] - pts[i - 1][0], q[1] - pts[i - 1][1], q[2] - pts[i - 1][2]) : 0), 0);
-    let lo = 4, hi = total; for (let i = 0; i < 8; i++) { const m = (lo + hi) / 2; if (long(curve(m)) < total) lo = m; else hi = m; } return curve(lo);
-  }
-  /// The link nearest to a point on the wire.
-  link(v) { let best = 0, d = Infinity; for (let i = 0; i < this.rope.n; i++) { const o = i * 3, p = this.p, e = Math.hypot((p[o] + p[o + 3]) / 2 - v.x, (p[o + 1] + p[o + 4]) / 2 - v.y, (p[o + 2] + p[o + 5]) / 2 - v.z); if (e < d) { d = e; best = i; } } return best; }
-  /// Follows the physics; true when there is something new to draw.
-  frame() { const on = this.rope?.awake; if (!on && !this.drawn) return false; this.drawn = on; this.draw(); return true; }
+
   draw() {
-    this.rope.points(this.p);
-    // loose plugs lie and fly as the physics has them
-    [this.a, this.b].forEach((e, i) => { if (this.rope.ends[i].on) return; const { out, dir } = this.rope.end(i), reach = REACH[e.fit] ?? 0; e.out.set(...out); e.dir.set(...dir); e.pos.copy(e.out).addScaledVector(e.dir, -reach); const m = this.ends[i]; if (m) { m.position.copy(e.pos); m.quaternion.setFromUnitVectors(UP, e.dir); } });
-    const { p, rings: RINGS } = this, NODES = this.rope.n + 1, P = this.pos.array, N = this.nor.array; let nx = 0, ny = 0, nz = 1;
+    const { a, b, p, solids } = this;
+    this.placeEnd(a, 0);
+    this.placeEnd(b, 1);
+    const span = a.out.distanceTo(b.out);
+    const reach = Math.min(32, 5 + span * 0.22);
+    const start = a.out.clone().addScaledVector(a.dir, reach);
+    const finish = b.out.clone().addScaledVector(b.dir, reach);
+    const curve = new THREE.CubicBezierCurve3(a.out, start, finish, b.out);
+    const count = p.length / 3 - 1;
+    const point = new THREE.Vector3();
+    // Use a smooth arch for clearance, so crossing an obstacle never adds a
+    // sharp vertical step. The ends and their exit directions stay pinned.
+    let lift = Math.min(10, span * 0.06);
+    for (let i = 0; i <= count; i++) {
+      const t = i / count;
+      curve.getPoint(t, point);
+      const weight = (4 * t * (1 - t)) ** 2;
+      if (this.bend) point.addScaledVector(this.bend, weight);
+      point.toArray(p, 3 * i);
+      if (i < 3 || i > count - 3) continue;
+      for (const solid of solids) {
+        if (solid.top < point.y || !over(solid, point.x, point.z)) continue;
+        lift = Math.max(lift, Math.min((solid.top + 2 - point.y) / weight, solid.top + 16));
+      }
+    }
+    for (let i = 1; i < count; i++) {
+      const t = i / count;
+      p[3 * i + 1] = Math.max(RADIUS, p[3 * i + 1] + lift * (4 * t * (1 - t)) ** 2);
+    }
+    const { rings: RINGS } = this, NODES = p.length / 3, P = this.pos.array, N = this.nor.array; let nx = 0, ny = 0, nz = 1;
     // a cubic B-spline over the joints: it cuts their corners, as a wire that resists bending does, and still
     // starts and ends in the plugs because the point beyond each end mirrors the one before it
     const at = (i, k) => (i < 0 ? 2 * p[k] - p[3 + k] : i >= NODES ? 2 * p[(NODES - 1) * 3 + k] - p[(NODES - 2) * 3 + k] : p[i * 3 + k]), c = [0, 0, 0], t = [0, 0, 0];
@@ -188,5 +197,5 @@ export class Cable {
     }
     this.pos.needsUpdate = this.nor.needsUpdate = true; this.geometry.computeBoundingBox(); this.geometry.boundingSphere ??= new THREE.Sphere(); this.geometry.boundingBox.getBoundingSphere(this.geometry.boundingSphere);
   }
-  dispose() { live.delete(this); this.rope?.remove(); this.geometry.dispose(); this.material.dispose(); this.plugMaterial?.dispose(); this.plugMaterial = null; }
+  dispose() { live.delete(this); this.geometry.dispose(); this.material.dispose(); this.plugMaterial?.dispose(); this.plugMaterial = null; }
 }

@@ -120,7 +120,12 @@ function buildRoomBasis() {
 /// The room as an HDR equirectangular map in renderer units. `windowShare` scales the window pane,
 /// for a renderer that already lights the bench with part of the window as a directional light.
 export function environment(windowShare = 1) {
-  const sky = FULL.skylight * room.daylight / WALL_UP / LUX_PER_UNIT, lamp = FULL.lampBounce * room.lamp / WALL_UP / LUX_PER_UNIT, pane = FULL.window * room.daylight * windowShare / WINDOW_UP / LUX_PER_UNIT;
+  // A dim viewing light keeps leads and sockets legible with both lights off.
+  // Only the renderer uses this map. luxAt() still measures the selected room.
+  const fill = 65 * Math.max(0, 1 - 4 * room.daylight - 2 * room.lamp);
+  const sky = (FULL.skylight * room.daylight + fill) / WALL_UP / LUX_PER_UNIT;
+  const lamp = FULL.lampBounce * room.lamp / WALL_UP / LUX_PER_UNIT;
+  const pane = FULL.window * room.daylight * windowShare / WINDOW_UP / LUX_PER_UNIT;
   const basis = roomBasis ??= buildRoomBasis(), data = new Float32Array(basis.length);
   const r = sky * DAY.r + lamp * WARM.r, g = sky * DAY.g + lamp * WARM.g, b = sky * DAY.b + lamp * WARM.b;
   for (let i = 0; i < data.length; i += 4) {
