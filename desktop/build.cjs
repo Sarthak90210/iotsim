@@ -499,6 +499,17 @@ function buildWindowsInstaller(stageDir, opts) {
   }
 }
 
+function copyBundledDocumentation(stageDir, { windows }) {
+  const docs = path.join(root, 'documentation');
+  fs.copyFileSync(path.join(docs, 'MCP_README.md'), path.join(stageDir, 'resources', 'app', 'MCP_README.md'));
+  for (const asset of ['web', 'arduino']) {
+    fs.cpSync(path.join(docs, asset), path.join(stageDir, 'resources', 'bench', asset), { recursive: true });
+  }
+  if (windows) {
+    fs.copyFileSync(path.join(docs, 'WINDOWS.md'), path.join(stageDir, 'WINDOWS.md'));
+  }
+}
+
 function stagePackage(opts) {
   const platform = process.platform;
   if (!['linux', 'win32'].includes(platform)) throw Error('Build packages on Linux or Windows.');
@@ -527,7 +538,7 @@ function stagePackage(opts) {
   fs.cpSync(path.dirname(runtime), out, { recursive: true });
   fs.renameSync(path.join(out, path.basename(runtime)), path.join(out, executable));
   fs.rmSync(path.join(resources, 'default_app.asar'), { force: true });
-  for (const name of ['package.json', 'MCP_README.md', 'desktop/main.cjs', 'desktop/windows-deps.cjs', 'desktop/mcp-preload.cjs', 'desktop/mcp-host.cjs', 'desktop/mcp-client.cjs', 'desktop/mcp-server.cjs', 'desktop/laptop-browser.cjs', 'desktop/laptop-browser-preload.cjs', 'desktop/laptop-browser.html', 'desktop/laptop-browser-page.js']) {
+  for (const name of ['package.json', 'desktop/main.cjs', 'desktop/windows-deps.cjs', 'desktop/mcp-preload.cjs', 'desktop/mcp-host.cjs', 'desktop/mcp-client.cjs', 'desktop/mcp-server.cjs', 'desktop/laptop-browser.cjs', 'desktop/laptop-browser-preload.cjs', 'desktop/laptop-browser.html', 'desktop/laptop-browser-page.js']) {
     const dest = path.join(appDir, name);
     fs.mkdirSync(path.dirname(dest), { recursive: true });
     fs.cpSync(path.join(root, name), dest);
@@ -542,10 +553,7 @@ function stagePackage(opts) {
   if (windows && fs.existsSync(iconFile)) {
     fs.copyFileSync(iconFile, path.join(assets, 'windows-icon.ico'));
   }
-  const windowsDoc = path.join(root, 'WINDOWS.md');
-  if (windows && fs.existsSync(windowsDoc)) {
-    fs.copyFileSync(windowsDoc, path.join(out, 'WINDOWS.md'));
-  }
+  copyBundledDocumentation(out, { windows });
   writePackageMarker(out, { productName: APP_NAME, version: pkg.version, platform, arch: opts.arch });
   console.log('Built', path.join(out, executable));
   return out;
@@ -589,6 +597,7 @@ module.exports = {
   assertSafeInstallerOut,
   verifyExistingPackageTree,
   writePackageMarker,
+  copyBundledDocumentation,
   buildNsisManifests,
   verifyStage,
   parseArgs

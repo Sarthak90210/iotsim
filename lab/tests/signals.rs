@@ -2,7 +2,7 @@
 //!
 //! These tests exercise the real ESP32 machine-code emulator, nodal circuit solver,
 //! scope probe event stream, and multi-board air model. They validate analytical and
-//! model-internal contracts; physical board comparison procedures live in `HARDWARE.md`.
+//! model-internal contracts; physical board comparison procedures live in `documentation/HARDWARE.md`.
 
 use lab::{
     bench::{Bench, Scene},

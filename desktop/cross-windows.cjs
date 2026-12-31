@@ -18,7 +18,6 @@ const APP_NAME = PKG.productName || 'ESP32 Bench';
 const TARGET_TRIPLE = 'x86_64-pc-windows-gnu';
 const REQUIRED_APP_FILES = [
   'package.json',
-  'MCP_README.md',
   'desktop/main.cjs',
   'desktop/windows-deps.cjs',
   'desktop/mcp-preload.cjs',
@@ -536,10 +535,7 @@ function stageWindowsPackage(stageDir, electron, labExe) {
   if (fs.existsSync(iconFile)) {
     fs.copyFileSync(iconFile, path.join(benchDir, 'windows-icon.ico'));
   }
-  const windowsDoc = path.join(REPO_ROOT, 'WINDOWS.md');
-  if (fs.existsSync(windowsDoc)) {
-    fs.copyFileSync(windowsDoc, path.join(stageDir, 'WINDOWS.md'));
-  }
+  build.copyBundledDocumentation(stageDir, { windows: true });
 
   assertNoSymlinks(stageDir);
   const marker = build.writePackageMarker(stageDir, {

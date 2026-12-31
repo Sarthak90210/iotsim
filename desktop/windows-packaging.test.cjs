@@ -425,7 +425,6 @@ test('cross-windows.cjs validates scratch paths, resource limits, MCP/AVR assets
 
     // Ensure MCP runtime assets are explicitly tracked.
     for (const rel of [
-      'MCP_README.md',
       'desktop/mcp-preload.cjs',
       'desktop/mcp-host.cjs',
       'desktop/mcp-client.cjs',
@@ -434,6 +433,7 @@ test('cross-windows.cjs validates scratch paths, resource limits, MCP/AVR assets
       assert.ok(cross.REQUIRED_APP_FILES.includes(rel), `Missing MCP app file requirement: ${rel}`);
     }
     for (const rel of [
+      'resources/app/MCP_README.md',
       'resources/app/desktop/mcp-server.cjs'
     ]) {
       assert.ok(cross.REQUIRED_EXTRA_STAGE_FILES.includes(rel), `Missing extra stage check: ${rel}`);
