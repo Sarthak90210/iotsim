@@ -1,0 +1,10 @@
+{
+  "title": "Knob and screen",
+  "goal": "An Arduino Uno measures a knob and writes the voltage and a bar on a 16 x 2 display.",
+  "needs": [
+    "arduino:avr"
+  ],
+  "try": "Turn the knob on the breadboard.",
+  "look": "The number and the bar follow. The display listens on only two wires, SDA and SCL.",
+  "order": 5
+}

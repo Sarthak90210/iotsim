@@ -1,0 +1,295 @@
+{
+  "code": {
+    "follower": {
+      "lang": "arduino",
+      "path": "",
+      "python": "from machine import Pin\nimport time\n\nled = Pin(2, Pin.OUT)          # the blue LED on the board\n\nwhile True:\n    led.toggle()\n    print(\"up for\", time.ticks_ms(), \"ms\")\n    time.sleep_ms(500)\n",
+      "source": "// Follower: receives angles over ESP-NOW and drives three servos with 50 Hz PWM.\n#include <WiFi.h>\n#include <esp_now.h>\n\nconst int SERVO[3] = {25, 26, 27};\nconst int MIN_US = 500, MAX_US = 2500;\nconst int LOW_LIMIT = 0, HIGH_LIMIT = 1800;    // safety limits, in tenths of a degree\n\nstruct __attribute__((packed)) Packet { uint32_t seq; uint32_t ms; int16_t deciDeg[3]; };\nvolatile bool fresh = false;\nPacket latest;\n\nvoid onReceive(const esp_now_recv_info_t *info, const uint8_t *data, int len) {\n  if (len != sizeof(Packet)) return;\n  memcpy(&latest, data, len);\n  fresh = true;\n}\n\nvoid writeServo(int pin, int deciDeg) {\n  int us = map(constrain(deciDeg, LOW_LIMIT, HIGH_LIMIT), 0, 1800, MIN_US, MAX_US);\n  ledcWrite(pin, (uint32_t)us * 65536 / 20000);\n}\n\nvoid setup() {\n  Serial.begin(115200);\n  for (int pin : SERVO) { ledcAttach(pin, 50, 16); writeServo(pin, 900); }\n  WiFi.mode(WIFI_STA);\n  if (esp_now_init() != ESP_OK) { Serial.println(\"ESP-NOW init failed\"); return; }\n  esp_now_register_recv_cb(onReceive);\n  Serial.println(\"follower ready\");\n}\n\nvoid loop() {\n  static uint32_t count = 0;\n  if (fresh) {\n    fresh = false;\n    for (int i = 0; i < 3; i++) writeServo(SERVO[i], latest.deciDeg[i]);\n    if (count++ % 25 == 0) Serial.printf(\"got #%u  %.1f  %.1f  %.1f\\n\", latest.seq, latest.deciDeg[0] / 10.0, latest.deciDeg[1] / 10.0, latest.deciDeg[2] / 10.0);\n  }\n  delay(1);\n}\n"
+    },
+    "leader": {
+      "lang": "arduino",
+      "path": "",
+      "python": "from machine import Pin\nimport time\n\nled = Pin(2, Pin.OUT)          # the blue LED on the board\n\nwhile True:\n    led.toggle()\n    print(\"up for\", time.ticks_ms(), \"ms\")\n    time.sleep_ms(500)\n",
+      "source": "// Leader: reads three analog-feedback servos turned by hand and sends their angles over ESP-NOW.\n#include <WiFi.h>\n#include <esp_now.h>\n\nconst int FEEDBACK[3] = {32, 33, 34};          // ADC1 pins, which keep working while Wi-Fi is on\nconst int MV_AT_0 = 500, MV_AT_180 = 2500;     // calibrate for your own servos\nuint8_t everyone[6] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};\n\nstruct __attribute__((packed)) Packet { uint32_t seq; uint32_t ms; int16_t deciDeg[3]; };\n\nvoid setup() {\n  Serial.begin(115200);\n  WiFi.mode(WIFI_STA);\n  if (esp_now_init() != ESP_OK) { Serial.println(\"ESP-NOW init failed\"); return; }\n  esp_now_peer_info_t peer = {};\n  memcpy(peer.peer_addr, everyone, 6);\n  esp_now_add_peer(&peer);\n  Serial.println(\"leader ready\");\n}\n\nvoid loop() {\n  static uint32_t seq = 0;\n  Packet p = {seq++, millis(), {}};\n  for (int i = 0; i < 3; i++) {\n    int mv = analogReadMilliVolts(FEEDBACK[i]);\n    p.deciDeg[i] = constrain(map(mv, MV_AT_0, MV_AT_180, 0, 1800), 0, 1800);\n  }\n  esp_now_send(everyone, (uint8_t *)&p, sizeof(p));\n  if (p.seq % 25 == 0) Serial.printf(\"sent #%u  %.1f  %.1f  %.1f\\n\", p.seq, p.deciDeg[0] / 10.0, p.deciDeg[1] / 10.0, p.deciDeg[2] / 10.0);\n  delay(20);\n}\n"
+    }
+  },
+  "probes": [
+    "leader.32",
+    "follower.25",
+    "leader.33",
+    "turn1.V+"
+  ],
+  "scene": {
+    "parts": [
+      {
+        "id": "leader",
+        "kind": "esp32",
+        "pose": {
+          "q": [
+            -0.21645,
+            -0.21981,
+            0.66538,
+            0.67979
+          ],
+          "r": -0.632,
+          "x": -106.057,
+          "y": 14.22,
+          "z": 60.402
+        },
+        "props": {}
+      },
+      {
+        "id": "follower",
+        "kind": "esp32",
+        "pose": {
+          "r": 1.417,
+          "x": 53.948,
+          "y": 0,
+          "z": -363.933
+        },
+        "props": {}
+      },
+      {
+        "id": "supply1",
+        "kind": "supply",
+        "pose": {
+          "r": 0.13,
+          "x": 55.27,
+          "y": 0,
+          "z": -259.809
+        },
+        "props": {
+          "amps": 3,
+          "volts": 5
+        }
+      },
+      {
+        "id": "turn1",
+        "kind": "fbservo",
+        "pose": {
+          "r": -0.037,
+          "x": -233.042,
+          "y": 0,
+          "z": 75.989
+        },
+        "props": {
+          "fb_volts_180": 2.5
+        }
+      },
+      {
+        "id": "arm1",
+        "kind": "servo",
+        "pose": {
+          "q": [
+            0.60251,
+            -0.17571,
+            0.76602,
+            0.139
+          ],
+          "r": -1.808,
+          "x": 48.588,
+          "y": 27.828,
+          "z": -96.513
+        },
+        "props": {}
+      },
+      {
+        "id": "turn2",
+        "kind": "fbservo",
+        "pose": {
+          "r": -1.386,
+          "x": -116.329,
+          "y": 0,
+          "z": -44.875
+        },
+        "props": {}
+      },
+      {
+        "id": "arm2",
+        "kind": "servo",
+        "pose": {
+          "q": [
+            0.44937,
+            0.57936,
+            0.41529,
+            0.53846
+          ],
+          "r": 1.646,
+          "x": 59.027,
+          "y": 11.795,
+          "z": -217.388
+        },
+        "props": {}
+      },
+      {
+        "id": "turn3",
+        "kind": "fbservo",
+        "pose": {
+          "q": [
+            0.70707,
+            0.00491,
+            0.00494,
+            -0.70711
+          ],
+          "r": -0.005,
+          "x": -281.331,
+          "y": 6.279,
+          "z": -124.729
+        },
+        "props": {}
+      },
+      {
+        "id": "arm3",
+        "kind": "servo",
+        "pose": {
+          "r": -1.313,
+          "x": 241.269,
+          "y": 0,
+          "z": -173.715
+        },
+        "props": {}
+      },
+      {
+        "id": "breadboard1",
+        "kind": "breadboard",
+        "pose": {
+          "r": 0.033,
+          "x": 15.538,
+          "y": 0,
+          "z": 99.539
+        },
+        "props": {}
+      },
+      {
+        "id": "breadboard2",
+        "kind": "breadboard",
+        "pose": {
+          "r": 0.043,
+          "x": -605.05,
+          "y": 0,
+          "z": -296.888
+        },
+        "props": {}
+      },
+      {
+        "id": "oled1",
+        "kind": "oled",
+        "pose": {
+          "r": -0.025,
+          "x": 107.218,
+          "y": 0,
+          "z": -198.525
+        },
+        "props": {}
+      }
+    ],
+    "plugs": [],
+    "wires": [
+      {
+        "a": "turn1.V+",
+        "b": "leader.VIN",
+        "color": "#cf352c"
+      },
+      {
+        "a": "turn1.GND",
+        "b": "leader.GND",
+        "color": "#23282a"
+      },
+      {
+        "a": "turn1.FB",
+        "b": "leader.32",
+        "color": "#f0c419"
+      },
+      {
+        "a": "arm1.V+",
+        "b": "supply1.+",
+        "color": "#cf352c"
+      },
+      {
+        "a": "arm1.GND",
+        "b": "supply1.-",
+        "color": "#23282a"
+      },
+      {
+        "a": "arm1.SIG",
+        "b": "follower.25",
+        "color": "#f0c419"
+      },
+      {
+        "a": "turn2.V+",
+        "b": "leader.VIN",
+        "color": "#cf352c"
+      },
+      {
+        "a": "turn2.GND",
+        "b": "leader.GND",
+        "color": "#23282a"
+      },
+      {
+        "a": "turn2.FB",
+        "b": "leader.33",
+        "color": "#2f8f5b"
+      },
+      {
+        "a": "arm2.V+",
+        "b": "supply1.+",
+        "color": "#cf352c"
+      },
+      {
+        "a": "arm2.GND",
+        "b": "supply1.-",
+        "color": "#23282a"
+      },
+      {
+        "a": "arm2.SIG",
+        "b": "follower.26",
+        "color": "#2f8f5b"
+      },
+      {
+        "a": "turn3.V+",
+        "b": "leader.VIN",
+        "color": "#cf352c"
+      },
+      {
+        "a": "turn3.GND",
+        "b": "leader.GND",
+        "color": "#23282a"
+      },
+      {
+        "a": "turn3.FB",
+        "b": "leader.34",
+        "color": "#2f6fd0"
+      },
+      {
+        "a": "arm3.V+",
+        "b": "supply1.+",
+        "color": "#cf352c"
+      },
+      {
+        "a": "arm3.GND",
+        "b": "supply1.-",
+        "color": "#23282a"
+      },
+      {
+        "a": "arm3.SIG",
+        "b": "follower.27",
+        "color": "#2f6fd0"
+      },
+      {
+        "a": "supply1.-",
+        "b": "follower.GND",
+        "color": "#23282a"
+      },
+      {
+        "a": "breadboard2.f30",
+        "b": "breadboard2.b12",
+        "color": "#efbf1f"
+      },
+      {
+        "a": "breadboard1.b15",
+        "b": "breadboard1.g26",
+        "color": "#2c9a55"
+      }
+    ]
+  }
+}

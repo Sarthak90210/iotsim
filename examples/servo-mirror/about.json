@@ -1,0 +1,10 @@
+{
+  "title": "Three-axis servo mirror",
+  "goal": "Turn three servos by hand and three others copy them. Two ESP32 boards talk over ESP-NOW, without a router.",
+  "needs": [
+    "esp32:esp32"
+  ],
+  "try": "Drag the horn of a transparent servo on the left. Then unplug one of its wires.",
+  "look": "The matching servo on the right follows. The curves show the feedback voltages.",
+  "order": 14
+}

@@ -1,0 +1,849 @@
+{
+  "esp32": {
+    "name": "ESP32 board", "note": "DevKit V1, 30 pins", "group": "Boards", "grams": 10,
+    "pins": ["EN", "36", "39", "34", "35", "32", "33", "25", "26", "27", "14", "12", "13", "GND", "VIN", "3V3", "GND2", "15", "2", "4", "16", "17", "5", "18", "19", "21", "3", "1", "22", "23"],
+    "params": {
+      "usb": {"label": "USB cable plugged in", "default": true},
+      "tx_dbm": {"label": "Radio power", "default": 20, "unit": "dBm", "min": -12, "max": 20},
+      "radio_loss_percent": {"label": "Lost radio packets", "default": 0, "unit": "%", "min": 0, "max": 100},
+      "antenna_loss_db": {"label": "Loss of each antenna", "default": 5, "unit": "dB", "min": 0, "max": 30, "more": true},
+      "sensitivity_dbm": {"label": "Weakest signal it hears", "default": -98, "unit": "dBm", "min": -120, "max": 0, "more": true},
+      "usb_volts": {"label": "USB voltage", "default": 5.0, "unit": "V", "min": 0, "max": 6, "more": true},
+      "usb_ohms": {"label": "USB cable resistance", "default": 0.25, "unit": "ohm", "min": 0.01, "max": 10, "more": true},
+      "usb_max_ma": {"label": "USB port gives", "default": 500, "unit": "mA", "min": 50, "max": 3000, "more": true},
+      "usb_diode_volts": {"label": "Drop of the USB diode", "default": 0.3, "unit": "V", "min": 0, "max": 1, "more": true},
+      "usb_serial_ohms": {"label": "Resistor in the USB serial line", "default": 470, "unit": "ohm", "min": 1, "max": 10000, "more": true},
+      "regulator_volts": {"label": "Regulator output", "default": 3.3, "unit": "V", "min": 1, "max": 5, "more": true},
+      "dropout_volts": {"label": "Regulator dropout", "default": 1.0, "unit": "V", "min": 0, "max": 2, "more": true},
+      "regulator_ohms": {"label": "Regulator resistance", "default": 0.05, "unit": "ohm", "min": 0.001, "max": 5, "more": true},
+      "regulator_max_ma": {"label": "Regulator limit", "default": 800, "unit": "mA", "min": 50, "max": 3000, "more": true},
+      "active_ma": {"label": "Current without radio", "default": 50, "unit": "mA", "min": 1, "max": 500, "more": true},
+      "radio_ma": {"label": "Current with radio", "default": 120, "unit": "mA", "min": 1, "max": 500, "more": true},
+      "light_sleep_ma": {"label": "Current in light sleep", "default": 0.8, "unit": "mA", "min": 0.01, "max": 50, "more": true},
+      "deep_sleep_ma": {"label": "Current in deep sleep", "default": 0.01, "unit": "mA", "min": 0.001, "max": 5, "more": true},
+      "reset_ma": {"label": "Current in reset", "default": 10, "unit": "mA", "min": 0, "max": 100, "more": true},
+      "brownout_volts": {"label": "Brownout below", "default": 2.43, "unit": "V", "min": 1.8, "max": 3.2, "more": true},
+      "power_on_volts": {"label": "Starts above", "default": 2.7, "unit": "V", "min": 1.8, "max": 3.3, "more": true},
+      "max_volts": {"label": "3V3 pin takes at most", "default": 3.6, "unit": "V", "min": 3, "max": 6, "more": true},
+      "pin_ohms": {"label": "Pin output resistance", "default": 30, "unit": "ohm", "min": 1, "max": 1000, "more": true},
+      "pin_max_ma": {"label": "Pin gives at most", "default": 40, "unit": "mA", "min": 1, "max": 100, "more": true},
+      "pull_ohms": {"label": "Internal pull resistors", "default": 45000, "unit": "ohm", "min": 1000, "max": 1000000, "more": true},
+      "clamp_volts": {"label": "Protection diodes conduct above", "default": 0.5, "unit": "V", "min": 0.1, "max": 1, "more": true},
+      "dac_ohms": {"label": "DAC output resistance", "default": 1000, "unit": "ohm", "min": 1, "max": 100000, "more": true},
+      "adc_noise_mv": {"label": "Noise on analog readings", "default": 4, "unit": "mV", "min": 0, "max": 100, "more": true},
+      "floating_noise": {"label": "Loose wires pick up mains hum", "default": true, "more": true},
+      "en_pull_ohms": {"label": "Resistor on EN", "default": 10000, "unit": "ohm", "min": 100, "max": 1000000, "more": true},
+      "boot_pull_ohms": {"label": "Resistor on GPIO0", "default": 10000, "unit": "ohm", "min": 100, "max": 1000000, "more": true},
+      "button_ohms": {"label": "Contact of its buttons", "default": 0.1, "unit": "ohm", "min": 0.001, "max": 1000, "more": true},
+      "led_volts": {"label": "Blue LED voltage", "default": 2.6, "unit": "V", "min": 1, "max": 3.3, "more": true},
+      "led_ohms": {"label": "Blue LED resistor", "default": 1000, "unit": "ohm", "min": 10, "max": 100000, "more": true}
+    }
+  },
+  "esp32s3": {
+    "name": "ESP32-S3 board", "note": "DevKitC-1, 44 pins · N8R8 (8 MB flash, 8 MB PSRAM), WS2812 on GPIO 48", "group": "Boards", "grams": 12,
+    "pins": ["3V3", "3V3_2", "RST", "4", "5", "6", "7", "15", "16", "17", "18", "8", "3", "46", "9", "10", "11", "12", "13", "14", "5V", "GND", "GND2", "43", "44", "1", "2", "42", "41", "40", "39", "38", "37", "36", "35", "0", "45", "48", "47", "21", "20", "19", "GND3", "GND4"],
+    "leftCount": 22,
+    "params": {
+      "usb": {"label": "USB cable plugged in", "default": true},
+      "tx_dbm": {"label": "Radio power", "default": 20, "unit": "dBm", "min": -12, "max": 20},
+      "radio_loss_percent": {"label": "Lost radio packets", "default": 0, "unit": "%", "min": 0, "max": 100},
+      "antenna_loss_db": {"label": "Loss of each antenna", "default": 5, "unit": "dB", "min": 0, "max": 30, "more": true},
+      "sensitivity_dbm": {"label": "Weakest signal it hears", "default": -98, "unit": "dBm", "min": -120, "max": 0, "more": true},
+      "usb_volts": {"label": "USB voltage", "default": 5.0, "unit": "V", "min": 0, "max": 6, "more": true},
+      "usb_ohms": {"label": "USB cable resistance", "default": 0.25, "unit": "ohm", "min": 0.01, "max": 10, "more": true},
+      "usb_max_ma": {"label": "USB port gives", "default": 500, "unit": "mA", "min": 50, "max": 3000, "more": true},
+      "usb_diode_volts": {"label": "Drop of the USB diode", "default": 0.3, "unit": "V", "min": 0, "max": 1, "more": true},
+      "usb_serial_ohms": {"label": "Resistor in the USB serial line", "default": 470, "unit": "ohm", "min": 1, "max": 10000, "more": true},
+      "regulator_volts": {"label": "Regulator output", "default": 3.3, "unit": "V", "min": 1, "max": 5, "more": true},
+      "dropout_volts": {"label": "Regulator dropout", "default": 1.0, "unit": "V", "min": 0, "max": 2, "more": true},
+      "regulator_ohms": {"label": "Regulator resistance", "default": 0.05, "unit": "ohm", "min": 0.001, "max": 5, "more": true},
+      "regulator_max_ma": {"label": "Regulator limit", "default": 800, "unit": "mA", "min": 50, "max": 3000, "more": true},
+      "active_ma": {"label": "Current without radio", "default": 50, "unit": "mA", "min": 1, "max": 500, "more": true},
+      "radio_ma": {"label": "Current with radio", "default": 120, "unit": "mA", "min": 1, "max": 500, "more": true},
+      "deep_sleep_ma": {"label": "Current in deep sleep", "default": 0.008, "unit": "mA", "min": 0.001, "max": 5, "more": true},
+      "reset_ma": {"label": "Current in reset", "default": 10, "unit": "mA", "min": 0, "max": 100, "more": true},
+      "brownout_volts": {"label": "Brownout below", "default": 2.43, "unit": "V", "min": 1.8, "max": 3.2, "more": true},
+      "power_on_volts": {"label": "Starts above", "default": 2.7, "unit": "V", "min": 1.8, "max": 3.3, "more": true},
+      "max_volts": {"label": "3V3 pin takes at most", "default": 3.6, "unit": "V", "min": 3, "max": 6, "more": true},
+      "pin_ohms": {"label": "Pin output resistance", "default": 30, "unit": "ohm", "min": 1, "max": 1000, "more": true},
+      "pin_max_ma": {"label": "Pin gives at most", "default": 40, "unit": "mA", "min": 1, "max": 100, "more": true},
+      "pull_ohms": {"label": "Internal pull resistors", "default": 45000, "unit": "ohm", "min": 1000, "max": 1000000, "more": true},
+      "clamp_volts": {"label": "Protection diodes conduct above", "default": 0.5, "unit": "V", "min": 0.1, "max": 1, "more": true},
+      "adc_noise_mv": {"label": "Noise on analog readings", "default": 4, "unit": "mV", "min": 0, "max": 100, "more": true},
+      "floating_noise": {"label": "Loose wires pick up mains hum", "default": true, "more": true},
+      "en_pull_ohms": {"label": "Resistor on RST", "default": 10000, "unit": "ohm", "min": 100, "max": 1000000, "more": true},
+      "boot_pull_ohms": {"label": "Resistor on GPIO0", "default": 10000, "unit": "ohm", "min": 100, "max": 1000000, "more": true},
+      "button_ohms": {"label": "Contact of its buttons", "default": 0.1, "unit": "ohm", "min": 0.001, "max": 1000, "more": true}
+    }
+  },
+  "esp32c3": {
+    "name": "ESP32-C3 board", "note": "SuperMini, 16 pins · 4 MB flash, blue LED on GPIO 8 (active low), USB CDC (ADC2 GPIO 5 disabled in stock Arduino-ESP32)", "group": "Boards", "grams": 5,
+    "pins": ["5", "6", "7", "8", "9", "10", "20", "21", "5V", "GND", "3V3", "4", "3", "2", "1", "0"],
+    "leftCount": 8,
+    "params": {
+      "usb": {"label": "USB cable plugged in", "default": true},
+      "tx_dbm": {"label": "Radio power", "default": 20, "unit": "dBm", "min": -12, "max": 20},
+      "radio_loss_percent": {"label": "Lost radio packets", "default": 0, "unit": "%", "min": 0, "max": 100},
+      "antenna_loss_db": {"label": "Loss of each antenna", "default": 5, "unit": "dB", "min": 0, "max": 30, "more": true},
+      "sensitivity_dbm": {"label": "Weakest signal it hears", "default": -98, "unit": "dBm", "min": -120, "max": 0, "more": true},
+      "usb_volts": {"label": "USB voltage", "default": 5.0, "unit": "V", "min": 0, "max": 6, "more": true},
+      "usb_ohms": {"label": "USB cable resistance", "default": 0.25, "unit": "ohm", "min": 0.01, "max": 10, "more": true},
+      "usb_max_ma": {"label": "USB port gives", "default": 500, "unit": "mA", "min": 50, "max": 3000, "more": true},
+      "usb_diode_volts": {"label": "Drop of the USB diode", "default": 0.3, "unit": "V", "min": 0, "max": 1, "more": true},
+      "usb_serial_ohms": {"label": "Resistor in the USB serial line", "default": 470, "unit": "ohm", "min": 1, "max": 10000, "more": true},
+      "regulator_volts": {"label": "Regulator output", "default": 3.3, "unit": "V", "min": 1, "max": 5, "more": true},
+      "dropout_volts": {"label": "Regulator dropout", "default": 1.0, "unit": "V", "min": 0, "max": 2, "more": true},
+      "regulator_ohms": {"label": "Regulator resistance", "default": 0.05, "unit": "ohm", "min": 0.001, "max": 5, "more": true},
+      "regulator_max_ma": {"label": "Regulator limit", "default": 800, "unit": "mA", "min": 50, "max": 3000, "more": true},
+      "active_ma": {"label": "Current without radio", "default": 40, "unit": "mA", "min": 1, "max": 500, "more": true},
+      "radio_ma": {"label": "Current with radio", "default": 100, "unit": "mA", "min": 1, "max": 500, "more": true},
+      "deep_sleep_ma": {"label": "Current in deep sleep", "default": 0.005, "unit": "mA", "min": 0.001, "max": 5, "more": true},
+      "reset_ma": {"label": "Current in reset", "default": 10, "unit": "mA", "min": 0, "max": 100, "more": true},
+      "brownout_volts": {"label": "Brownout below", "default": 2.43, "unit": "V", "min": 1.8, "max": 3.2, "more": true},
+      "power_on_volts": {"label": "Starts above", "default": 2.7, "unit": "V", "min": 1.8, "max": 3.3, "more": true},
+      "max_volts": {"label": "3V3 pin takes at most", "default": 3.6, "unit": "V", "min": 3, "max": 6, "more": true},
+      "pin_ohms": {"label": "Pin output resistance", "default": 30, "unit": "ohm", "min": 1, "max": 1000, "more": true},
+      "pin_max_ma": {"label": "Pin gives at most", "default": 40, "unit": "mA", "min": 1, "max": 100, "more": true},
+      "pull_ohms": {"label": "Internal pull resistors", "default": 45000, "unit": "ohm", "min": 1000, "max": 1000000, "more": true},
+      "clamp_volts": {"label": "Protection diodes conduct above", "default": 0.5, "unit": "V", "min": 0.1, "max": 1, "more": true},
+      "adc_noise_mv": {"label": "Noise on analog readings", "default": 4, "unit": "mV", "min": 0, "max": 100, "more": true},
+      "floating_noise": {"label": "Loose wires pick up mains hum", "default": true, "more": true},
+      "en_pull_ohms": {"label": "Resistor on EN", "default": 10000, "unit": "ohm", "min": 100, "max": 1000000, "more": true},
+      "boot_pull_ohms": {"label": "Resistor on GPIO9", "default": 10000, "unit": "ohm", "min": 100, "max": 1000000, "more": true},
+      "button_ohms": {"label": "Contact of its buttons", "default": 0.1, "unit": "ohm", "min": 0.001, "max": 1000, "more": true},
+      "led_volts": {"label": "Blue LED voltage", "default": 2.6, "unit": "V", "min": 1, "max": 3.3, "more": true},
+      "led_ohms": {"label": "Blue LED resistor", "default": 1000, "unit": "ohm", "min": 10, "max": 100000, "more": true}
+    }
+  },
+  "uno": {"name": "Arduino Uno R3", "note": "Manual I/O or Arduino C++ · ATmega328P", "group": "Boards", "grams": 25, "pins": ["NC", "IOREF", "RESET", "3V3", "5V", "GND", "GND2", "VIN", "A0", "A1", "A2", "A3", "A4", "A5", "SCL", "SDA", "AREF", "GND3", "D13", "D12", "D11", "D10", "D9", "D8", "D7", "D6", "D5", "D4", "D3", "D2", "D1", "D0"], "leftCount": 14, "params": {"firmware": {"label": "Run Arduino firmware", "default": false}, "usb": {"label": "USB power (5 V)", "default": true}, "output": {"label": "Manual test pin", "default": "D2", "options": ["D13", "D12", "D11", "D10", "D9", "D8", "D7", "D6", "D5", "D4", "D3", "D2", "D1", "D0"]}, "level": {"label": "Manual I/O level", "default": "Input", "options": ["Input", "High", "Low"]}}},
+  "nano": {"name": "Arduino Nano", "note": "Manual I/O or Arduino C++ · ATmega328P", "group": "Boards", "grams": 7, "pins": ["D12", "D11", "D10", "D9", "D8", "D7", "D6", "D5", "D4", "D3", "D2", "GND2", "RESET2", "D0", "D1", "D13", "3V3", "AREF", "A0", "A1", "A2", "A3", "A4", "A5", "A6", "A7", "5V", "RESET", "GND", "VIN"], "leftCount": 15, "params": {"firmware": {"label": "Run Arduino firmware", "default": false}, "usb": {"label": "USB power (5 V)", "default": true}, "output": {"label": "Manual test pin", "default": "D2", "options": ["D13", "D12", "D11", "D10", "D9", "D8", "D7", "D6", "D5", "D4", "D3", "D2", "D0", "D1"]}, "level": {"label": "Manual I/O level", "default": "Input", "options": ["Input", "High", "Low"]}}},
+  "promini": {"name": "Arduino Pro Mini", "note": "Manual I/O or Arduino C++ · ATmega328P · 5 V / 16 MHz", "group": "Boards", "grams": 2, "pins": ["D1", "D0", "RESET", "GND", "D2", "D3", "D4", "D5", "D6", "D7", "D8", "D9", "RAW", "GND2", "RESET2", "5V", "A3", "A2", "A1", "A0", "D13", "D12", "D11", "D10", "A4", "A5", "A6", "A7"], "leftCount": 12, "params": {"firmware": {"label": "Run Arduino firmware", "default": false}, "usb": {"label": "5 V serial adapter power", "default": true}, "output": {"label": "Manual test pin", "default": "D2", "options": ["D13", "D12", "D11", "D10", "D9", "D8", "D7", "D6", "D5", "D4", "D3", "D2", "D0", "D1"]}, "level": {"label": "Manual I/O level", "default": "Input", "options": ["Input", "High", "Low"]}}},
+  "mega": {"name": "Arduino Mega 2560", "note": "Manual I/O or Arduino C++ · ATmega2560", "group": "Boards", "grams": 37, "pins": ["NC", "IOREF", "RESET", "3V3", "5V", "GND", "GND2", "VIN", "A0", "A1", "A2", "A3", "A4", "A5", "A6", "A7", "A8", "A9", "A10", "A11", "A12", "A13", "A14", "A15", "SCL", "SDA", "AREF", "GND3", "D13", "D12", "D11", "D10", "D9", "D8", "D7", "D6", "D5", "D4", "D3", "D2", "D1", "D0", "D14", "D15", "D16", "D17", "D18", "D19", "D20", "D21", "5V2", "5V3", "D22", "D23", "D24", "D25", "D26", "D27", "D28", "D29", "D30", "D31", "D32", "D33", "D34", "D35", "D36", "D37", "D38", "D39", "D40", "D41", "D42", "D43", "D44", "D45", "D46", "D47", "D48", "D49", "D50", "D51", "D52", "D53", "GND4", "GND5"], "leftCount": 24, "params": {"firmware": {"label": "Run Arduino firmware", "default": false}, "usb": {"label": "USB power (5 V)", "default": true}, "output": {"label": "Manual test pin", "default": "D2", "options": ["D0", "D1", "D2", "D3", "D4", "D5", "D6", "D7", "D8", "D9", "D10", "D11", "D12", "D13", "D14", "D15", "D16", "D17", "D18", "D19", "D20", "D21", "D22", "D23", "D24", "D25", "D26", "D27", "D28", "D29", "D30", "D31", "D32", "D33", "D34", "D35", "D36", "D37", "D38", "D39", "D40", "D41", "D42", "D43", "D44", "D45", "D46", "D47", "D48", "D49", "D50", "D51", "D52", "D53"]}, "level": {"label": "Manual I/O level", "default": "Input", "options": ["Input", "High", "Low"]}}},
+  "nodemcu": {"name": "NodeMCU ESP8266", "note": "v2 Amica · LX106 · Arduino firmware or manual I/O", "group": "Boards", "grams": 10, "pins": ["A0", "RSV1", "RSV2", "SD3", "SD2", "SD1", "CMD", "SD0", "CLK", "GND", "3V3", "EN", "RST", "GND2", "VIN", "D0", "D1", "D2", "D3", "D4", "3V3_2", "GND3", "D5", "D6", "D7", "D8", "RX", "TX", "GND4", "3V3_3"], "leftCount": 15, "params": {"usb": {"label": "USB power (5 V)", "default": true}, "firmware": {"label": "Run ESP8266 firmware", "default": false}, "tx_dbm": {"label": "Radio power", "default": 20, "unit": "dBm", "min": -12, "max": 20}, "radio_loss_percent": {"label": "Lost radio packets", "default": 0, "unit": "%", "min": 0, "max": 100}, "antenna_loss_db": {"label": "Loss of each antenna", "default": 5, "unit": "dB", "min": 0, "max": 30, "more": true}, "sensitivity_dbm": {"label": "Weakest signal it hears", "default": -98, "unit": "dBm", "min": -120, "max": 0, "more": true}, "output": {"label": "Manual test pin", "default": "D2", "options": ["D0", "D1", "D2", "D3", "D4", "D5", "D6", "D7", "D8"]}, "level": {"label": "Manual I/O level", "default": "Input", "options": ["Input", "High", "Low"]}}},
+  "d1mini": {"name": "D1 mini ESP8266", "note": "LX106 · Arduino firmware or manual I/O", "group": "Boards", "grams": 4, "pins": ["RST", "A0", "D0", "D5", "D6", "D7", "D8", "3V3", "TX", "RX", "D1", "D2", "D3", "D4", "GND", "5V"], "leftCount": 8, "params": {"usb": {"label": "USB power (5 V)", "default": true}, "firmware": {"label": "Run ESP8266 firmware", "default": false}, "tx_dbm": {"label": "Radio power", "default": 20, "unit": "dBm", "min": -12, "max": 20}, "radio_loss_percent": {"label": "Lost radio packets", "default": 0, "unit": "%", "min": 0, "max": 100}, "antenna_loss_db": {"label": "Loss of each antenna", "default": 5, "unit": "dB", "min": 0, "max": 30, "more": true}, "sensitivity_dbm": {"label": "Weakest signal it hears", "default": -98, "unit": "dBm", "min": -120, "max": 0, "more": true}, "output": {"label": "Manual test pin", "default": "D2", "options": ["D0", "D5", "D6", "D7", "D8", "D1", "D2", "D3", "D4"]}, "level": {"label": "Manual I/O level", "default": "Input", "options": ["Input", "High", "Low"]}}},
+  "breadboard": {
+    "name": "Breadboard", "note": "30 columns, 4 rails", "group": "Boards", "grams": 80,
+    "pins": [],
+    "params": {}
+  },
+  "router": {
+    "name": "Wi-Fi router", "note": "Joins boards to each other and the internet", "group": "Boards", "grams": 250,
+    "pins": [],
+    "params": {
+      "on": {"label": "Switched on", "default": true},
+      "ssid": {"label": "Network name", "default": "lab"},
+      "password": {"label": "Password", "default": "password1"},
+      "channel": {"label": "Channel", "default": 6, "min": 1, "max": 13},
+      "internet": {"label": "Internet", "default": true}
+    }
+  },
+  "laptop": {
+    "name": "Laptop", "note": "Opens pages, pings, runs an MQTT server", "group": "Boards", "grams": 1300,
+    "pins": [],
+    "params": {
+      "on": {"label": "Switched on", "default": true},
+      "ssid": {"label": "Network to join", "default": "lab"},
+      "password": {"label": "Its password", "default": "password1"},
+      "hostname": {"label": "Computer name", "default": "laptop"},
+      "mqtt": {"label": "MQTT server", "default": true}
+    }
+  },
+  "supply": {
+    "name": "Power supply", "note": "Adjustable, live meter", "group": "Power", "grams": 1200,
+    "pins": ["+", "-"],
+    "params": {
+      "on": {"label": "Switched on", "default": true},
+      "volts": {"label": "Voltage", "default": 5, "unit": "V", "min": 0, "max": 30},
+      "amps": {"label": "Current limit", "default": 3, "unit": "A", "min": 0.01, "max": 10},
+      "ohms": {"label": "Output resistance", "default": 0.02, "unit": "ohm", "min": 0.001, "max": 10, "more": true},
+      "off_ohms": {"label": "Resistance when off", "default": 10000, "unit": "ohm", "min": 100, "max": 1000000, "more": true}
+    }
+  },
+  "battery9": {
+    "name": "9 V battery", "note": "Alkaline block", "group": "Power", "grams": 46,
+    "pins": ["+", "-"],
+    "params": {
+      "charge": {"label": "Charge", "default": 100, "unit": "%", "min": 0, "max": 100},
+      "volts": {"label": "Voltage when fresh", "default": 9.4, "unit": "V", "min": 1, "max": 20, "more": true},
+      "ohms": {"label": "Internal resistance", "default": 1.7, "unit": "ohm", "min": 0.01, "max": 100, "more": true},
+      "mah": {"label": "Capacity", "default": 550, "unit": "mAh", "min": 1, "max": 100000, "more": true},
+      "max_amps": {"label": "Gives at most", "default": 0.5, "unit": "A", "min": 0.01, "max": 20, "more": true}
+    }
+  },
+  "aa4": {
+    "name": "4 x AA batteries", "note": "In a holder, 6 V", "group": "Power", "grams": 110,
+    "pins": ["+", "-"],
+    "params": {
+      "charge": {"label": "Charge", "default": 100, "unit": "%", "min": 0, "max": 100},
+      "volts": {"label": "Voltage when fresh", "default": 6.4, "unit": "V", "min": 1, "max": 20, "more": true},
+      "ohms": {"label": "Internal resistance", "default": 0.6, "unit": "ohm", "min": 0.01, "max": 100, "more": true},
+      "mah": {"label": "Capacity", "default": 2500, "unit": "mAh", "min": 1, "max": 100000, "more": true},
+      "max_amps": {"label": "Gives at most", "default": 2, "unit": "A", "min": 0.01, "max": 20, "more": true}
+    }
+  },
+  "resistor": {
+    "name": "Resistor", "note": "Any value, real color bands", "group": "Basics", "grams": 0.2,
+    "pins": ["1", "2"],
+    "params": {
+      "ohms": {"label": "Resistance", "default": 220, "unit": "ohm", "min": 0.1, "max": 10000000},
+      "watts": {"label": "Takes at most", "default": 0.25, "unit": "W", "min": 0.05, "max": 50, "more": true}
+    }
+  },
+  "button": {
+    "name": "Push button", "note": "Press and hold it", "group": "Basics", "grams": 0.5,
+    "pins": ["1", "2", "1b", "2b"],
+    "params": {
+      "contact_ohms": {"label": "Contact resistance", "default": 0.05, "unit": "ohm", "min": 0.001, "max": 1000, "more": true},
+      "bounce_ms": {"label": "Contacts bounce for", "default": 1.5, "unit": "ms", "min": 0, "max": 50, "more": true}
+    }
+  },
+  "slide": {
+    "name": "Slide switch", "note": "Click to flip it", "group": "Basics", "grams": 0.6,
+    "pins": ["A", "C", "B"],
+    "params": {
+      "contact_ohms": {"label": "Contact resistance", "default": 0.05, "unit": "ohm", "min": 0.001, "max": 1000, "more": true}
+    }
+  },
+  "pot": {
+    "name": "Potentiometer", "note": "Drag the knob", "group": "Basics", "grams": 2,
+    "pins": ["1", "W", "2"],
+    "control": {"label": "Knob", "min": 0, "max": 1, "start": 0.5},
+    "params": {
+      "ohms": {"label": "Resistance", "default": 10000, "unit": "ohm", "min": 10, "max": 10000000},
+      "end_ohms": {"label": "Left at the ends", "default": 10, "unit": "ohm", "min": 0.01, "max": 1000, "more": true}
+    }
+  },
+  "joystick": {
+    "name": "Joystick", "note": "Two axes and a button", "group": "Basics", "grams": 12,
+    "pins": ["GND", "V+", "VRX", "VRY", "SW"],
+    "params": {
+      "ohms": {"label": "Resistance of each axis", "default": 10000, "unit": "ohm", "min": 100, "max": 1000000, "more": true},
+      "contact_ohms": {"label": "Contact resistance", "default": 0.1, "unit": "ohm", "min": 0.001, "max": 1000, "more": true}
+    }
+  },
+  "keypad": {
+    "name": "Keypad 4 x 4", "note": "Click the keys", "group": "Basics", "grams": 9,
+    "pins": ["R1", "R2", "R3", "R4", "C1", "C2", "C3", "C4"],
+    "params": {
+      "contact_ohms": {"label": "Contact resistance", "default": 100, "unit": "ohm", "min": 0.1, "max": 10000, "more": true}
+    }
+  },
+  "cap": {
+    "name": "Capacitor", "note": "Electrolytic, mind the stripe", "group": "Basics", "grams": 0.5,
+    "pins": ["+", "-"],
+    "params": {
+      "uf": {"label": "Capacitance", "default": 100, "unit": "uF", "min": 0.1, "max": 10000},
+      "max_volts": {"label": "Takes at most", "default": 16, "unit": "V", "min": 2.5, "max": 450},
+      "series_ohms": {"label": "Series resistance", "default": 0.3, "unit": "ohm", "min": 0.001, "max": 100, "more": true}
+    }
+  },
+  "diode": {
+    "name": "Diode", "note": "1N4007, the stripe is the minus side", "group": "Basics", "grams": 0.3,
+    "pins": ["A", "K"],
+    "params": {
+      "vf": {"label": "Conducts above", "default": 0.7, "unit": "V", "min": 0.1, "max": 5, "more": true},
+      "ohms": {"label": "Resistance inside", "default": 0.08, "unit": "ohm", "min": 0.001, "max": 100, "more": true},
+      "max_amps": {"label": "Takes at most", "default": 1, "unit": "A", "min": 0.01, "max": 100, "more": true}
+    }
+  },
+  "npn": {
+    "name": "NPN transistor", "note": "S8050, up to 500 mA", "group": "Basics", "grams": 0.2,
+    "pins": ["E", "B", "C"],
+    "params": {
+      "gain": {"label": "Gain", "default": 160, "min": 10, "max": 1000},
+      "base_volts": {"label": "Base voltage", "default": 0.7, "unit": "V", "min": 0.2, "max": 1.5, "more": true},
+      "base_ohms": {"label": "Base resistance", "default": 8, "unit": "ohm", "min": 0.1, "max": 1000, "more": true},
+      "on_ohms": {"label": "Resistance when on", "default": 0.5, "unit": "ohm", "min": 0.001, "max": 100, "more": true},
+      "max_ma": {"label": "Takes at most", "default": 500, "unit": "mA", "min": 1, "max": 100000, "more": true},
+      "max_watts": {"label": "Heat it can lose", "default": 0.63, "unit": "W", "min": 0.01, "max": 300, "more": true}
+    }
+  },
+  "mosfet": {
+    "name": "MOSFET", "note": "IRLZ44N, for motors and strips", "group": "Basics", "grams": 2,
+    "pins": ["G", "D", "S"],
+    "params": {
+      "gate_volts": {"label": "Turns on above", "default": 1.6, "unit": "V", "min": 0.3, "max": 10, "more": true},
+      "amps_per_volt": {"label": "Transconductance", "default": 21, "unit": "A/V", "min": 0.01, "max": 500, "more": true},
+      "on_ohms": {"label": "Resistance when on", "default": 0.028, "unit": "ohm", "min": 0.0005, "max": 100, "more": true},
+      "max_gate_volts": {"label": "Gate takes at most", "default": 16, "unit": "V", "min": 5, "max": 40, "more": true},
+      "max_amps": {"label": "Takes at most", "default": 47, "unit": "A", "min": 0.1, "max": 500, "more": true},
+      "max_watts": {"label": "Heat it loses without a heat sink", "default": 2, "unit": "W", "min": 0.1, "max": 300, "more": true}
+    }
+  },
+  "shift": {
+    "name": "Shift register", "note": "74HC595, eight more outputs", "group": "Basics", "grams": 1,
+    "pins": ["Q1", "Q2", "Q3", "Q4", "Q5", "Q6", "Q7", "GND", "Q7S", "MR", "SH", "ST", "OE", "DS", "Q0", "V+"],
+    "params": {
+      "min_volts": {"label": "Works from", "default": 2, "unit": "V", "min": 1, "max": 6, "more": true},
+      "out_ohms": {"label": "Output resistance", "default": 45, "unit": "ohm", "min": 1, "max": 1000, "more": true},
+      "max_ma": {"label": "All outputs together take", "default": 70, "unit": "mA", "min": 1, "max": 500, "more": true},
+      "logic_low": {"label": "Reads low below", "default": 1.0, "unit": "V", "min": 0, "max": 5, "more": true},
+      "logic_high": {"label": "Reads high above", "default": 2.2, "unit": "V", "min": 0, "max": 5, "more": true}
+    }
+  },
+  "encoder": {
+    "name": "Rotary encoder", "note": "Turn it, click it", "group": "Basics", "grams": 11,
+    "pins": ["GND", "V+", "SW", "DT", "CLK"],
+    "params": {
+      "pulses": {"label": "Clicks per turn", "default": 20, "min": 4, "max": 100, "more": true},
+      "pull_ohms": {"label": "Pull-up resistors", "default": 10000, "unit": "ohm", "min": 100, "max": 1000000, "more": true},
+      "contact_ohms": {"label": "Contact resistance", "default": 1, "unit": "ohm", "min": 0.001, "max": 1000, "more": true},
+      "fastest_rpm": {"label": "Turns at most", "default": 240, "unit": "rpm", "min": 1, "max": 2000, "more": true}
+    }
+  },
+  "ldr": {
+    "name": "Light sensor", "note": "Shade it or shine a light on it", "group": "Sensors", "grams": 0.3,
+    "pins": ["1", "2"],
+    "control": {"label": "Light", "unit": "lux", "min": 0.1, "max": 10000, "log": true, "start": 0.74},
+    "params": {
+      "ohms_10lux": {"label": "Resistance at 10 lux", "default": 15000, "unit": "ohm", "min": 100, "max": 10000000},
+      "gamma": {"label": "Steepness", "default": 0.7, "min": 0.1, "max": 2, "more": true},
+      "dark_ohms": {"label": "Resistance in the dark", "default": 1000000, "unit": "ohm", "min": 1000, "max": 100000000, "more": true},
+      "response_ms": {"label": "Response time", "default": 30, "unit": "ms", "min": 1, "max": 1000, "more": true}
+    }
+  },
+  "tmp36": {
+    "name": "Temperature sensor", "note": "TMP36, analog", "group": "Sensors", "grams": 0.2,
+    "pins": ["V+", "OUT", "GND"],
+    "control": {"label": "Temperature", "unit": "°C", "min": -40, "max": 125, "start": 0.3758},
+    "params": {
+      "volts_at_0": {"label": "Output at 0 degrees", "default": 0.5, "unit": "V", "min": 0, "max": 5, "more": true},
+      "mv_per_c": {"label": "Output per degree", "default": 10, "unit": "mV", "min": 1, "max": 100, "more": true},
+      "min_volts": {"label": "Works from", "default": 2.7, "unit": "V", "min": 1, "max": 5, "more": true},
+      "supply_ua": {"label": "Supply current", "default": 50, "unit": "uA", "min": 1, "max": 10000, "more": true},
+      "out_ohms": {"label": "Output resistance", "default": 50, "unit": "ohm", "min": 1, "max": 100000, "more": true},
+      "response_s": {"label": "Follows the air within", "default": 8, "unit": "s", "min": 0.01, "max": 600, "more": true}
+    }
+  },
+  "dht": {
+    "name": "DHT22", "note": "Temperature and humidity", "group": "Sensors", "grams": 3,
+    "pins": ["V+", "DAT", "NC", "GND"],
+    "control": {"label": "Temperature", "unit": "°C", "min": -40, "max": 80, "start": 0.5167},
+    "params": {
+      "humidity": {"label": "Humidity", "default": 55, "unit": "%", "min": 0, "max": 100},
+      "interval_s": {"label": "Measures every", "default": 2, "unit": "s", "min": 0.1, "max": 60, "more": true},
+      "start_us": {"label": "Start signal at least", "default": 800, "unit": "us", "min": 100, "max": 20000, "more": true},
+      "wake_ms": {"label": "Ready after", "default": 1000, "unit": "ms", "min": 0, "max": 5000, "more": true},
+      "min_volts": {"label": "Works from", "default": 3.0, "unit": "V", "min": 1, "max": 5, "more": true},
+      "supply_ma": {"label": "Supply current", "default": 1, "unit": "mA", "min": 0.01, "max": 50, "more": true},
+      "out_ohms": {"label": "Output resistance", "default": 60, "unit": "ohm", "min": 1, "max": 10000, "more": true},
+      "response_s": {"label": "Follows the air within", "default": 10, "unit": "s", "min": 0.01, "max": 600, "more": true},
+      "logic_low": {"label": "Reads low below", "default": 1.0, "unit": "V", "min": 0, "max": 5, "more": true},
+      "logic_high": {"label": "Reads high above", "default": 2.0, "unit": "V", "min": 0, "max": 5, "more": true}
+    }
+  },
+  "sonar": {
+    "name": "Distance sensor", "note": "HC-SR04, measures what is in front", "group": "Sensors", "grams": 9,
+    "pins": ["V+", "TRIG", "ECHO", "GND"],
+    "control": {"label": "Distance", "unit": "cm", "min": 2, "max": 400, "start": 0.05},
+    "params": {
+      "air_celsius": {"label": "Air temperature", "default": 22, "unit": "°C", "min": -40, "max": 60},
+      "min_volts": {"label": "Works from", "default": 4.5, "unit": "V", "min": 1, "max": 6, "more": true},
+      "min_cm": {"label": "Nearest distance", "default": 2, "unit": "cm", "min": 0, "max": 50, "more": true},
+      "max_cm": {"label": "Furthest distance", "default": 400, "unit": "cm", "min": 10, "max": 1000, "more": true},
+      "noise_cm": {"label": "Noise", "default": 0.08, "unit": "cm", "min": 0, "max": 10, "more": true},
+      "trigger_us": {"label": "Shortest trigger pulse", "default": 9, "unit": "us", "min": 1, "max": 1000, "more": true},
+      "delay_us": {"label": "Delay before the echo pulse", "default": 450, "unit": "us", "min": 0, "max": 5000, "more": true},
+      "timeout_ms": {"label": "Echo pulse without an echo", "default": 38, "unit": "ms", "min": 1, "max": 500, "more": true},
+      "idle_ma": {"label": "Current at rest", "default": 2, "unit": "mA", "min": 0, "max": 50, "more": true},
+      "active_ma": {"label": "Current while measuring", "default": 15, "unit": "mA", "min": 0, "max": 100, "more": true},
+      "out_ohms": {"label": "Output resistance", "default": 250, "unit": "ohm", "min": 1, "max": 10000, "more": true},
+      "logic_low": {"label": "Reads low below", "default": 0.8, "unit": "V", "min": 0, "max": 5, "more": true},
+      "logic_high": {"label": "Reads high above", "default": 2.0, "unit": "V", "min": 0, "max": 5, "more": true}
+    }
+  },
+  "pir": {
+    "name": "Motion sensor", "note": "HC-SR501, move something near it", "group": "Sensors", "grams": 7,
+    "pins": ["V+", "OUT", "GND"],
+    "params": {
+      "hold_s": {"label": "Stays on for", "default": 3, "unit": "s", "min": 0.3, "max": 300},
+      "warm_up_s": {"label": "Warms up for", "default": 10, "unit": "s", "min": 0, "max": 60},
+      "threshold": {"label": "Sensitivity threshold", "default": 0.15, "min": 0.01, "max": 1, "more": true},
+      "block_s": {"label": "Pause after switching off", "default": 2.5, "unit": "s", "min": 0, "max": 60, "more": true},
+      "min_volts": {"label": "Works from", "default": 4.5, "unit": "V", "min": 1, "max": 20, "more": true},
+      "supply_ua": {"label": "Supply current", "default": 65, "unit": "uA", "min": 1, "max": 10000, "more": true},
+      "out_volts": {"label": "Output voltage", "default": 3.3, "unit": "V", "min": 1, "max": 5, "more": true},
+      "out_ohms": {"label": "Output resistance", "default": 1000, "unit": "ohm", "min": 1, "max": 100000, "more": true}
+    }
+  },
+  "mpu": {
+    "name": "Motion tracker", "note": "MPU-6050, tilt it or shake it", "group": "Sensors", "grams": 2,
+    "pins": ["V+", "GND", "SCL", "SDA", "XDA", "XCL", "AD0", "INT"],
+    "params": {
+      "celsius": {"label": "Chip temperature", "default": 26, "unit": "°C", "min": -40, "max": 85, "more": true},
+      "accel_noise_g": {"label": "Acceleration noise", "default": 0.004, "unit": "g", "min": 0, "max": 1, "more": true},
+      "gyro_noise_dps": {"label": "Rotation noise", "default": 0.05, "unit": "°/s", "min": 0, "max": 50, "more": true},
+      "accel_offset_g": {"label": "Acceleration offset spread", "default": 0.03, "unit": "g", "min": 0, "max": 1, "more": true},
+      "gyro_offset_dps": {"label": "Rotation offset spread", "default": 1.5, "unit": "°/s", "min": 0, "max": 50, "more": true},
+      "min_volts": {"label": "Works from", "default": 2.6, "unit": "V", "min": 1, "max": 5, "more": true},
+      "supply_ma": {"label": "Supply current", "default": 4, "unit": "mA", "min": 0.1, "max": 50, "more": true},
+      "pull_ohms": {"label": "Pull-up resistors", "default": 4700, "unit": "ohm", "min": 100, "max": 1000000, "more": true},
+      "out_ohms": {"label": "Output resistance", "default": 50, "unit": "ohm", "min": 1, "max": 10000, "more": true}
+    }
+  },
+  "ds18b20": {
+    "name": "Digital thermometer", "note": "DS18B20, one wire, needs 4.7 kilohm", "group": "Sensors", "grams": 0.3,
+    "pins": ["GND", "DAT", "V+"],
+    "control": {"label": "Temperature", "unit": "°C", "min": -55, "max": 125, "start": 0.4278},
+    "params": {
+      "convert_ms": {"label": "Time to measure", "default": 750, "unit": "ms", "min": 10, "max": 2000, "more": true},
+      "min_volts": {"label": "Works from", "default": 2.8, "unit": "V", "min": 1, "max": 5, "more": true},
+      "out_ohms": {"label": "Output resistance", "default": 30, "unit": "ohm", "min": 1, "max": 1000, "more": true},
+      "response_s": {"label": "Follows the air within", "default": 10, "unit": "s", "min": 0.01, "max": 600, "more": true},
+      "logic_low": {"label": "Reads low below", "default": 0.8, "unit": "V", "min": 0, "max": 5, "more": true},
+      "logic_high": {"label": "Reads high above", "default": 2.2, "unit": "V", "min": 0, "max": 5, "more": true}
+    }
+  },
+  "bme280": {
+    "name": "BME280", "note": "Temperature, humidity and pressure", "group": "Sensors", "grams": 1,
+    "pins": ["V+", "GND", "SCL", "SDA"],
+    "control": {"label": "Temperature", "unit": "°C", "min": -40, "max": 85, "start": 0.496},
+    "params": {
+      "humidity": {"label": "Humidity", "default": 50, "unit": "%", "min": 0, "max": 100},
+      "hectopascals": {"label": "Air pressure", "default": 1013, "unit": "hPa", "min": 300, "max": 1100},
+      "address": {"label": "I2C address", "default": "0x76", "options": ["0x76", "0x77"]},
+      "min_volts": {"label": "Works from", "default": 1.8, "unit": "V", "min": 1, "max": 5, "more": true},
+      "supply_ma": {"label": "Supply current", "default": 0.7, "unit": "mA", "min": 0.001, "max": 50, "more": true},
+      "pull_ohms": {"label": "Pull-up resistors", "default": 10000, "unit": "ohm", "min": 100, "max": 1000000, "more": true},
+      "response_s": {"label": "Follows the air within", "default": 3, "unit": "s", "min": 0.01, "max": 600, "more": true}
+    }
+  },
+  "gas": {
+    "name": "Gas sensor", "note": "MQ-2, needs 5 V and time to warm up", "group": "Sensors", "grams": 8,
+    "pins": ["V+", "GND", "DO", "AO"],
+    "control": {"label": "Smoke or gas", "unit": "ppm", "min": 10, "max": 10000, "log": true, "start": 0.2},
+    "params": {
+      "threshold": {"label": "Alarm above", "default": 0.4, "unit": "of V+", "min": 0.02, "max": 0.98},
+      "heater_ohms": {"label": "Heater resistance", "default": 33, "unit": "ohm", "min": 1, "max": 1000, "more": true},
+      "warm_up_s": {"label": "Warms up within", "default": 20, "unit": "s", "min": 0.1, "max": 600, "more": true},
+      "ohms": {"label": "Resistance in 1000 ppm", "default": 5000, "unit": "ohm", "min": 100, "max": 1000000, "more": true},
+      "load_ohms": {"label": "Load resistor", "default": 5000, "unit": "ohm", "min": 100, "max": 1000000, "more": true},
+      "scale": {"label": "Response scale", "default": 25.7, "min": 0.1, "max": 1000, "more": true},
+      "steepness": {"label": "Response steepness", "default": 0.47, "min": 0.05, "max": 2, "more": true},
+      "clean_air": {"label": "Resistance in clean air", "default": 10, "unit": "times", "min": 1, "max": 100, "more": true}
+    }
+  },
+  "oled": {
+    "name": "OLED display", "note": "SSD1306, 128 x 64, I2C", "group": "Displays", "grams": 7,
+    "pins": ["GND", "V+", "SCL", "SDA"],
+    "params": {
+      "address": {"label": "I2C address", "default": "0x3C", "options": ["0x3C", "0x3D"]},
+      "min_volts": {"label": "Works from", "default": 2.5, "unit": "V", "min": 1, "max": 5, "more": true},
+      "idle_ma": {"label": "Current when dark", "default": 2, "unit": "mA", "min": 0, "max": 50, "more": true},
+      "full_ma": {"label": "Extra current when fully lit", "default": 20, "unit": "mA", "min": 0, "max": 100, "more": true},
+      "pull_ohms": {"label": "Pull-up resistors", "default": 4700, "unit": "ohm", "min": 100, "max": 1000000, "more": true}
+    }
+  },
+  "lcd": {
+    "name": "LCD 16 x 2", "note": "I2C backpack", "group": "Displays", "grams": 35,
+    "pins": ["GND", "V+", "SDA", "SCL"],
+    "params": {
+      "address": {"label": "I2C address", "default": "0x27", "options": ["0x27", "0x26", "0x25", "0x24", "0x23", "0x22", "0x21", "0x20", "0x3F"]},
+      "min_volts": {"label": "Text visible from", "default": 4.2, "unit": "V", "min": 1, "max": 5, "more": true},
+      "idle_ma": {"label": "Current without light", "default": 2, "unit": "mA", "min": 0, "max": 50, "more": true},
+      "light_ma": {"label": "Current of the backlight", "default": 20, "unit": "mA", "min": 0, "max": 200, "more": true},
+      "pull_ohms": {"label": "Pull-up resistors", "default": 4700, "unit": "ohm", "min": 100, "max": 1000000, "more": true}
+    }
+  },
+  "digit": {
+    "name": "7-segment digit", "note": "5161AS, common cathode", "group": "Displays", "grams": 2,
+    "pins": ["E", "D", "K1", "C", "DP", "G", "F", "K2", "A", "B"],
+    "params": {
+      "vf": {"label": "Lights up above", "default": 1.75, "unit": "V", "min": 0.5, "max": 5, "more": true},
+      "ohms": {"label": "Resistance inside", "default": 10, "unit": "ohm", "min": 0.1, "max": 1000, "more": true},
+      "max_ma": {"label": "Each segment takes", "default": 25, "unit": "mA", "min": 1, "max": 200, "more": true}
+    }
+  },
+  "clock4": {
+    "name": "4-digit display", "note": "TM1637, two wires", "group": "Displays", "grams": 8,
+    "pins": ["CLK", "DIO", "V+", "GND"],
+    "params": {
+      "min_volts": {"label": "Works from", "default": 3, "unit": "V", "min": 1, "max": 5, "more": true},
+      "idle_ma": {"label": "Current when dark", "default": 1, "unit": "mA", "min": 0, "max": 50, "more": true},
+      "segment_ma": {"label": "Current per segment at full", "default": 3, "unit": "mA", "min": 0.1, "max": 50, "more": true},
+      "pull_ohms": {"label": "Pull-up resistors", "default": 10000, "unit": "ohm", "min": 100, "max": 1000000, "more": true},
+      "logic_low": {"label": "Reads low below", "default": 0.8, "unit": "V", "min": 0, "max": 5, "more": true},
+      "logic_high": {"label": "Reads high above", "default": 2.0, "unit": "V", "min": 0, "max": 5, "more": true}
+    }
+  },
+  "tft": {
+    "name": "Color display", "note": "ILI9341, 240 x 320, SPI", "group": "Displays", "grams": 18,
+    "pins": ["V+", "GND", "CS", "RST", "DC", "MOSI", "SCK", "LED", "MISO"],
+    "params": {
+      "min_volts": {"label": "Works from", "default": 2.8, "unit": "V", "min": 1, "max": 5, "more": true},
+      "idle_ma": {"label": "Current without light", "default": 8, "unit": "mA", "min": 0, "max": 100, "more": true},
+      "led_volts": {"label": "Backlight voltage", "default": 2.9, "unit": "V", "min": 1, "max": 5, "more": true},
+      "led_ohms": {"label": "Backlight resistor", "default": 8, "unit": "ohm", "min": 0.1, "max": 1000, "more": true},
+      "led_ma": {"label": "Backlight at full", "default": 50, "unit": "mA", "min": 1, "max": 500, "more": true},
+      "logic_low": {"label": "Reads low below", "default": 0.8, "unit": "V", "min": 0, "max": 5, "more": true},
+      "logic_high": {"label": "Reads high above", "default": 2.0, "unit": "V", "min": 0, "max": 5, "more": true}
+    }
+  },
+  "led": {
+    "name": "LED", "note": "5 mm, needs a resistor", "group": "Lights and sound", "grams": 0.3,
+    "pins": ["A", "K"],
+    "presets": {"label": "Color", "options": [{"label": "Red", "set": {"color": "#ff3b2f", "vf": 1.8}}, {"label": "Yellow", "set": {"color": "#ffc21a", "vf": 1.9}}, {"label": "Green", "set": {"color": "#2fd15a", "vf": 2.0}}, {"label": "Blue", "set": {"color": "#2f6bff", "vf": 2.8}}, {"label": "White", "set": {"color": "#f4f6ff", "vf": 2.8}}, {"label": "Orange", "set": {"color": "#ff8a1f", "vf": 1.9}}, {"label": "Pink", "set": {"color": "#ff5fb0", "vf": 2.8}}]},
+    "params": {
+      "color": {"label": "Exact color", "default": "#ff3b2f", "more": true},
+      "vf": {"label": "Lights up above", "default": 1.8, "unit": "V", "min": 0.5, "max": 5, "more": true},
+      "ohms": {"label": "Resistance inside", "default": 10, "unit": "ohm", "min": 0.1, "max": 1000, "more": true},
+      "max_ma": {"label": "Takes at most", "default": 25, "unit": "mA", "min": 1, "max": 1000, "more": true}
+    }
+  },
+  "rgb": {
+    "name": "RGB LED", "note": "Common cathode", "group": "Lights and sound", "grams": 0.4,
+    "pins": ["R", "K", "G", "B"],
+    "params": {
+      "vf_red": {"label": "Red lights up above", "default": 1.8, "unit": "V", "min": 0.5, "max": 5, "more": true},
+      "vf_green": {"label": "Green lights up above", "default": 2.7, "unit": "V", "min": 0.5, "max": 5, "more": true},
+      "vf_blue": {"label": "Blue lights up above", "default": 2.7, "unit": "V", "min": 0.5, "max": 5, "more": true},
+      "ohms": {"label": "Resistance inside", "default": 12, "unit": "ohm", "min": 0.1, "max": 1000, "more": true},
+      "max_ma": {"label": "Each color takes at most", "default": 25, "unit": "mA", "min": 1, "max": 1000, "more": true}
+    }
+  },
+  "ring": {
+    "name": "NeoPixel ring", "note": "16 WS2812 LEDs", "group": "Lights and sound", "grams": 6,
+    "pins": ["V+", "GND", "DIN"],
+    "params": {
+      "leds": {"label": "LEDs", "default": 16, "min": 1, "max": 16, "more": true},
+      "idle_ma": {"label": "Current of a dark LED", "default": 0.6, "unit": "mA", "min": 0, "max": 5, "more": true},
+      "color_ma": {"label": "Current per color at full", "default": 12, "unit": "mA", "min": 1, "max": 30, "more": true},
+      "min_volts": {"label": "Works from", "default": 3.5, "unit": "V", "min": 1, "max": 5, "more": true},
+      "logic_low": {"label": "Reads low below", "default": 0.8, "unit": "V", "min": 0, "max": 5, "more": true},
+      "logic_high": {"label": "Reads high above", "default": 2.0, "unit": "V", "min": 0, "max": 5, "more": true}
+    }
+  },
+  "buzzer": {
+    "name": "Buzzer", "note": "Plays the tone you drive it with", "group": "Lights and sound", "grams": 2,
+    "pins": ["+", "-"],
+    "params": {
+      "ohms": {"label": "Resistance", "default": 5000, "unit": "ohm", "min": 4, "max": 1000000, "more": true},
+      "min_hz": {"label": "Lowest tone", "default": 30, "unit": "Hz", "min": 1, "max": 20000, "more": true},
+      "max_hz": {"label": "Highest tone", "default": 16000, "unit": "Hz", "min": 100, "max": 40000, "more": true},
+      "logic_low": {"label": "Reads low below", "default": 0.8, "unit": "V", "min": 0, "max": 5, "more": true},
+      "logic_high": {"label": "Reads high above", "default": 2.0, "unit": "V", "min": 0, "max": 5, "more": true}
+    }
+  },
+  "fbservo": {
+    "name": "Feedback servo", "note": "Turn it by hand, read its angle", "group": "Motion", "grams": 9,
+    "pins": ["GND", "V+", "SIG", "FB"],
+    "params": {
+      "travel": {"label": "Range", "default": 180, "unit": "degrees", "min": 30, "max": 360},
+      "us_0": {"label": "Pulse at 0 degrees", "default": 500, "unit": "us", "min": 200, "max": 1500},
+      "us_180": {"label": "Pulse at full range", "default": 2500, "unit": "us", "min": 1500, "max": 3000},
+      "seconds_per_60": {"label": "Time for 60 degrees", "default": 0.12, "unit": "s", "min": 0.02, "max": 2, "more": true},
+      "rated_volts": {"label": "Rated voltage", "default": 4.8, "unit": "V", "min": 1, "max": 12, "more": true},
+      "min_volts": {"label": "Works from", "default": 3.5, "unit": "V", "min": 1, "max": 12, "more": true},
+      "max_volts": {"label": "Takes at most", "default": 6.5, "unit": "V", "min": 1, "max": 24, "more": true},
+      "deadband_us": {"label": "Dead band", "default": 8, "unit": "us", "min": 0, "max": 100, "more": true},
+      "stiffness": {"label": "Slows down near its target", "default": 20, "unit": "1/s", "min": 1, "max": 200, "more": true},
+      "spin_up_ms": {"label": "Time to full speed", "default": 40, "unit": "ms", "min": 1, "max": 1000, "more": true},
+      "idle_ma": {"label": "Current at rest", "default": 8, "unit": "mA", "min": 0, "max": 500, "more": true},
+      "moving_ma": {"label": "Current while turning", "default": 180, "unit": "mA", "min": 0, "max": 3000, "more": true},
+      "stall_ma": {"label": "Stall current", "default": 650, "unit": "mA", "min": 0, "max": 5000, "more": true},
+      "logic_low": {"label": "Reads low below", "default": 0.8, "unit": "V", "min": 0, "max": 5, "more": true},
+      "logic_high": {"label": "Reads high above", "default": 2.0, "unit": "V", "min": 0, "max": 5, "more": true},
+      "fb_volts_0": {"label": "Feedback at 0 degrees", "default": 0.5, "unit": "V", "min": 0, "max": 5},
+      "fb_volts_180": {"label": "Feedback at full range", "default": 2.5, "unit": "V", "min": 0, "max": 5},
+      "fb_ohms": {"label": "Feedback output resistance", "default": 1000, "unit": "ohm", "min": 1, "max": 100000, "more": true}
+    }
+  },
+  "servo": {
+    "name": "Servo", "note": "SG90, 180 degrees", "group": "Motion", "grams": 9,
+    "pins": ["GND", "V+", "SIG"],
+    "params": {
+      "travel": {"label": "Range", "default": 180, "unit": "degrees", "min": 30, "max": 360},
+      "us_0": {"label": "Pulse at 0 degrees", "default": 500, "unit": "us", "min": 200, "max": 1500},
+      "us_180": {"label": "Pulse at full range", "default": 2500, "unit": "us", "min": 1500, "max": 3000},
+      "seconds_per_60": {"label": "Time for 60 degrees", "default": 0.12, "unit": "s", "min": 0.02, "max": 2, "more": true},
+      "rated_volts": {"label": "Rated voltage", "default": 4.8, "unit": "V", "min": 1, "max": 12, "more": true},
+      "min_volts": {"label": "Works from", "default": 3.5, "unit": "V", "min": 1, "max": 12, "more": true},
+      "max_volts": {"label": "Takes at most", "default": 6.5, "unit": "V", "min": 1, "max": 24, "more": true},
+      "deadband_us": {"label": "Dead band", "default": 8, "unit": "us", "min": 0, "max": 100, "more": true},
+      "stiffness": {"label": "Slows down near its target", "default": 20, "unit": "1/s", "min": 1, "max": 200, "more": true},
+      "spin_up_ms": {"label": "Time to full speed", "default": 40, "unit": "ms", "min": 1, "max": 1000, "more": true},
+      "idle_ma": {"label": "Current at rest", "default": 8, "unit": "mA", "min": 0, "max": 500, "more": true},
+      "moving_ma": {"label": "Current while turning", "default": 180, "unit": "mA", "min": 0, "max": 3000, "more": true},
+      "stall_ma": {"label": "Stall current", "default": 650, "unit": "mA", "min": 0, "max": 5000, "more": true},
+      "logic_low": {"label": "Reads low below", "default": 0.8, "unit": "V", "min": 0, "max": 5, "more": true},
+      "logic_high": {"label": "Reads high above", "default": 2.0, "unit": "V", "min": 0, "max": 5, "more": true}
+    }
+  },
+  "motor": {
+    "name": "DC motor", "note": "With a propeller, 3 to 6 V", "group": "Motion", "grams": 25,
+    "pins": ["+", "-"],
+    "params": {
+      "rpm_per_volt": {"label": "Speed", "default": 2600, "unit": "rpm/V", "min": 10, "max": 20000},
+      "ohms": {"label": "Winding resistance", "default": 2.3, "unit": "ohm", "min": 0.05, "max": 1000, "more": true},
+      "millihenry": {"label": "Winding inductance", "default": 0.6, "unit": "mH", "min": 0.001, "max": 100, "more": true},
+      "max_volts": {"label": "Takes at most", "default": 6, "unit": "V", "min": 0.5, "max": 48, "more": true},
+      "friction_ma": {"label": "Friction", "default": 60, "unit": "mA", "min": 0, "max": 2000, "more": true},
+      "propeller_ma": {"label": "Propeller load at full speed", "default": 450, "unit": "mA", "min": 0, "max": 10000, "more": true},
+      "rpm_per_amp_second": {"label": "Acceleration", "default": 30000, "unit": "rpm/As", "min": 10, "max": 1000000, "more": true}
+    }
+  },
+  "relay": {
+    "name": "Relay module", "note": "Switches bigger loads", "group": "Motion", "grams": 14,
+    "pins": ["V+", "GND", "IN", "NC", "COM", "NO"],
+    "params": {
+      "coil_ohms": {"label": "Coil resistance", "default": 70, "unit": "ohm", "min": 5, "max": 10000, "more": true},
+      "pull_in_volts": {"label": "Pulls in above", "default": 3.75, "unit": "V", "min": 1, "max": 24, "more": true},
+      "drop_out_volts": {"label": "Lets go below", "default": 0.8, "unit": "V", "min": 0.1, "max": 24, "more": true},
+      "operate_ms": {"label": "Time to switch on", "default": 7, "unit": "ms", "min": 0, "max": 100, "more": true},
+      "release_ms": {"label": "Time to switch off", "default": 4, "unit": "ms", "min": 0, "max": 100, "more": true},
+      "base_volts": {"label": "Transistor base voltage", "default": 0.65, "unit": "V", "min": 0.2, "max": 1, "more": true},
+      "base_ohms": {"label": "Base resistor", "default": 1000, "unit": "ohm", "min": 10, "max": 100000, "more": true},
+      "gain": {"label": "Transistor gain", "default": 150, "min": 1, "max": 1000, "more": true},
+      "contact_ohms": {"label": "Contact resistance", "default": 0.05, "unit": "ohm", "min": 0.001, "max": 10, "more": true}
+    }
+  },
+  "l298n": {
+    "name": "Motor driver", "note": "L298N, two motors, both directions", "group": "Motion", "grams": 26,
+    "pins": ["OUT1", "OUT2", "OUT3", "OUT4", "12V", "GND", "5V", "ENA", "IN1", "IN2", "IN3", "IN4", "ENB"],
+    "params": {
+      "ena_jumper": {"label": "Jumper on ENA", "default": true},
+      "enb_jumper": {"label": "Jumper on ENB", "default": true},
+      "regulator_jumper": {"label": "Jumper of the 5 V regulator", "default": true},
+      "drop_volts": {"label": "Lost in the bridge", "default": 1.8, "unit": "V", "min": 0, "max": 5, "more": true},
+      "on_ohms": {"label": "Resistance of each switch", "default": 0.3, "unit": "ohm", "min": 0.01, "max": 10, "more": true},
+      "min_logic_volts": {"label": "Logic works from", "default": 4, "unit": "V", "min": 2, "max": 5, "more": true},
+      "idle_ma": {"label": "Current at rest", "default": 24, "unit": "mA", "min": 0, "max": 200, "more": true},
+      "max_amps": {"label": "Each output gives", "default": 2, "unit": "A", "min": 0.1, "max": 20, "more": true},
+      "max_watts": {"label": "Heat it can lose", "default": 20, "unit": "W", "min": 0.5, "max": 200, "more": true}
+    }
+  },
+  "stepper": {
+    "name": "Stepper motor", "note": "28BYJ-48 with its ULN2003 board", "group": "Motion", "grams": 48,
+    "pins": ["IN1", "IN2", "IN3", "IN4", "-", "+"],
+    "params": {
+      "gear": {"label": "Gear ratio", "default": 63.68395, "min": 1, "max": 1000, "more": true},
+      "rotor_steps": {"label": "Steps per rotor turn", "default": 32, "min": 4, "max": 400, "more": true},
+      "max_steps_s": {"label": "Slips above", "default": 650, "unit": "steps/s", "min": 10, "max": 10000, "more": true},
+      "rated_volts": {"label": "Rated voltage", "default": 5, "unit": "V", "min": 1, "max": 48, "more": true},
+      "coil_ohms": {"label": "Coil resistance", "default": 50, "unit": "ohm", "min": 0.5, "max": 1000, "more": true},
+      "logic_low": {"label": "Reads low below", "default": 0.8, "unit": "V", "min": 0, "max": 5, "more": true},
+      "logic_high": {"label": "Reads high above", "default": 1.8, "unit": "V", "min": 0, "max": 5, "more": true}
+    }
+  },
+  "soil": {
+    "name": "Soil moisture sensor", "note": "Capacitive probe, relative wetness", "group": "Sensors", "grams": 7,
+    "pins": ["GND", "V+", "AO"],
+    "control": {"label": "Moisture", "unit": "%", "min": 0, "max": 100, "start": 0.3},
+    "params": {
+      "dry_volts": {"label": "Output when dry", "default": 3.0, "unit": "V", "min": 0.5, "max": 5.0, "more": true},
+      "wet_volts": {"label": "Output when wet", "default": 1.2, "unit": "V", "min": 0.1, "max": 4.5, "more": true},
+      "min_volts": {"label": "Works from", "default": 3.0, "unit": "V", "min": 1.0, "max": 5.5, "more": true},
+      "max_volts": {"label": "Takes at most", "default": 5.5, "unit": "V", "min": 3.3, "max": 12.0, "more": true},
+      "supply_ma": {"label": "Supply current", "default": 5.0, "unit": "mA", "min": 0.1, "max": 50.0, "more": true},
+      "out_ohms": {"label": "Output resistance", "default": 1000, "unit": "ohm", "min": 10, "max": 100000, "more": true},
+      "response_s": {"label": "Settles within", "default": 0.25, "unit": "s", "min": 0.01, "max": 60.0, "more": true}
+    }
+  },
+  "waterlevel": {
+    "name": "Water level sensor", "note": "Resistive strip, 40 mm active zone", "group": "Sensors", "grams": 3,
+    "pins": ["AO", "V+", "GND"],
+    "control": {"label": "Water depth", "unit": "mm", "min": 0, "max": 40, "start": 0.0},
+    "params": {
+      "full_ratio": {"label": "Output at full depth", "default": 0.72, "unit": "of V+", "min": 0.2, "max": 0.98, "more": true},
+      "curve": {"label": "Response steepness", "default": 0.55, "min": 0.2, "max": 1.5, "more": true},
+      "min_volts": {"label": "Works from", "default": 3.0, "unit": "V", "min": 1.0, "max": 5.5, "more": true},
+      "max_volts": {"label": "Takes at most", "default": 5.5, "unit": "V", "min": 3.3, "max": 12.0, "more": true},
+      "supply_ma": {"label": "Supply current", "default": 20.0, "unit": "mA", "min": 0.1, "max": 100.0, "more": true},
+      "out_ohms": {"label": "Output resistance", "default": 2200, "unit": "ohm", "min": 10, "max": 100000, "more": true},
+      "response_s": {"label": "Settles within", "default": 0.15, "unit": "s", "min": 0.01, "max": 60.0, "more": true}
+    }
+  },
+  "flame": {
+    "name": "Flame sensor", "note": "IR photodiode, turn it for a nearer flame", "group": "Sensors", "grams": 4,
+    "pins": ["V+", "GND", "DO", "AO"],
+    "control": {"label": "Flame", "unit": "%", "min": 0, "max": 100, "start": 0.0},
+    "params": {
+      "threshold": {"label": "Trigger below", "default": 0.5, "unit": "of V+", "min": 0.05, "max": 0.95},
+      "dark_ratio": {"label": "Output without flame", "default": 0.96, "unit": "of V+", "min": 0.5, "max": 1.0, "more": true},
+      "bright_ratio": {"label": "Output near flame", "default": 0.04, "unit": "of V+", "min": 0.0, "max": 0.4, "more": true},
+      "min_volts": {"label": "Works from", "default": 3.0, "unit": "V", "min": 1.5, "max": 5.5, "more": true},
+      "max_volts": {"label": "Takes at most", "default": 5.5, "unit": "V", "min": 3.3, "max": 12.0, "more": true},
+      "supply_ma": {"label": "Supply current", "default": 5.0, "unit": "mA", "min": 0.1, "max": 50.0, "more": true},
+      "out_ohms": {"label": "Output resistance", "default": 1000, "unit": "ohm", "min": 10, "max": 100000, "more": true},
+      "pull_ohms": {"label": "DO pull-up resistor", "default": 10000, "unit": "ohm", "min": 1000, "max": 100000, "more": true}
+    }
+  },
+  "sound": {
+    "name": "Sound sensor", "note": "KY-037 microphone module", "group": "Sensors", "grams": 5,
+    "pins": ["AO", "GND", "V+", "DO"],
+    "control": {"label": "Loudness", "unit": "dB", "min": 30, "max": 110, "start": 0.25},
+    "params": {
+      "threshold": {"label": "Trigger above", "default": 0.35, "unit": "of V+/2", "min": 0.05, "max": 0.95},
+      "freq_hz": {"label": "Audio frequency", "default": 500, "unit": "Hz", "min": 50, "max": 2000, "more": true},
+      "min_volts": {"label": "Works from", "default": 3.0, "unit": "V", "min": 2.0, "max": 5.5, "more": true},
+      "max_volts": {"label": "Takes at most", "default": 5.5, "unit": "V", "min": 3.3, "max": 12.0, "more": true},
+      "supply_ma": {"label": "Supply current", "default": 5.0, "unit": "mA", "min": 0.1, "max": 50.0, "more": true},
+      "out_ohms": {"label": "Output resistance", "default": 1000, "unit": "ohm", "min": 10, "max": 100000, "more": true},
+      "pull_ohms": {"label": "DO pull-up resistor", "default": 10000, "unit": "ohm", "min": 1000, "max": 100000, "more": true}
+    }
+  },
+  "hall": {
+    "name": "Hall sensor", "note": "A3144 module, bring the magnet near", "group": "Sensors", "grams": 2,
+    "pins": ["SIG", "V+", "GND"],
+    "control": {"label": "Magnet", "unit": "mm", "min": 40, "max": 0, "start": 0.0},
+    "params": {
+      "magnet_mt": {"label": "Magnet strength", "default": 80, "unit": "mT", "min": 5, "max": 500, "more": true},
+      "operate_mt": {"label": "Turns on above", "default": 10, "unit": "mT", "min": 1, "max": 100, "more": true},
+      "release_mt": {"label": "Turns off below", "default": 7, "unit": "mT", "min": 0.5, "max": 95, "more": true},
+      "min_volts": {"label": "Works from", "default": 4.2, "unit": "V", "min": 2.5, "max": 24, "more": true},
+      "max_volts": {"label": "Takes at most", "default": 24, "unit": "V", "min": 5, "max": 30, "more": true},
+      "supply_ma": {"label": "Supply current", "default": 5.0, "unit": "mA", "min": 0.5, "max": 50, "more": true},
+      "pull_ohms": {"label": "Pull-up resistor", "default": 10000, "unit": "ohm", "min": 1000, "max": 100000, "more": true},
+      "out_ohms": {"label": "Output resistance", "default": 20, "unit": "ohm", "min": 1, "max": 1000, "more": true}
+    }
+  },
+  "tilt": {
+    "name": "Tilt switch", "note": "SW-520D module", "group": "Sensors", "grams": 3,
+    "pins": ["DO", "V+", "GND"],
+    "control": {"label": "Tilt", "unit": "°", "min": 0, "max": 90, "start": 0.0},
+    "params": {
+      "tilt_deg": {"label": "Opens above", "default": 45, "unit": "degrees", "min": 10, "max": 80, "more": true},
+      "hysteresis_deg": {"label": "Hysteresis", "default": 5, "unit": "degrees", "min": 0, "max": 20, "more": true},
+      "bounce_ms": {"label": "Contacts bounce for", "default": 2.0, "unit": "ms", "min": 0, "max": 50, "more": true},
+      "contact_ohms": {"label": "Contact resistance", "default": 10, "unit": "ohm", "min": 0.1, "max": 1000, "more": true},
+      "pull_ohms": {"label": "Pull-up resistor", "default": 10000, "unit": "ohm", "min": 1000, "max": 100000, "more": true},
+      "min_volts": {"label": "Works from", "default": 2.0, "unit": "V", "min": 1.0, "max": 5.5, "more": true},
+      "max_volts": {"label": "Takes at most", "default": 5.5, "unit": "V", "min": 3.3, "max": 12.0, "more": true}
+    }
+  },
+  "touchpad": {
+    "name": "Touch button", "note": "TTP223 module, press it", "group": "Sensors", "grams": 2,
+    "pins": ["GND", "SIG", "V+"],
+    "params": {
+      "toggle": {"label": "Toggle mode", "default": false},
+      "active_low": {"label": "Active low output", "default": false, "more": true},
+      "response_ms": {"label": "Response time", "default": 60, "unit": "ms", "min": 5, "max": 500, "more": true},
+      "min_volts": {"label": "Works from", "default": 2.0, "unit": "V", "min": 1.2, "max": 5.5, "more": true},
+      "max_volts": {"label": "Takes at most", "default": 5.5, "unit": "V", "min": 3.3, "max": 12.0, "more": true},
+      "supply_ua": {"label": "Supply current", "default": 1.5, "unit": "uA", "min": 0.1, "max": 1000, "more": true},
+      "out_ohms": {"label": "Output resistance", "default": 30, "unit": "ohm", "min": 1, "max": 1000, "more": true}
+    }
+  },
+  "irrx": {
+    "name": "IR receiver", "note": "VS1838B", "group": "Sensors", "grams": 1,
+    "pins": ["OUT", "GND", "V+"],
+    "params": {
+      "range_m": {"label": "Reception range", "default": 5.0, "unit": "m", "min": 0.5, "max": 15, "more": true},
+      "min_volts": {"label": "Works from", "default": 2.7, "unit": "V", "min": 1.8, "max": 5.5, "more": true},
+      "max_volts": {"label": "Takes at most", "default": 5.5, "unit": "V", "min": 3.3, "max": 12, "more": true},
+      "supply_ma": {"label": "Supply current", "default": 0.6, "unit": "mA", "min": 0.05, "max": 20, "more": true},
+      "pull_ohms": {"label": "Internal pull-up", "default": 20000, "unit": "ohm", "min": 1000, "max": 100000, "more": true},
+      "out_ohms": {"label": "Output resistance", "default": 50, "unit": "ohm", "min": 1, "max": 1000, "more": true}
+    }
+  },
+  "remote": {
+    "name": "IR remote", "note": "21 keys, NEC code", "group": "Sensors", "grams": 18,
+    "pins": [],
+    "params": {
+      "address": {"label": "NEC address", "default": "0x00FF", "more": true},
+      "repeat_ms": {"label": "Repeat interval", "default": 110, "unit": "ms", "min": 40, "max": 300, "more": true},
+      "range_m": {"label": "Transmit range", "default": 5.0, "unit": "m", "min": 0.5, "max": 15, "more": true}
+    }
+  },
+  "rtc": {
+    "name": "Clock module", "note": "DS3231, keeps time", "group": "Sensors", "grams": 6,
+    "pins": ["GND", "V+", "SDA", "SCL", "SQW", "32K"],
+    "params": {
+      "battery": {"label": "Backup battery fitted", "default": true},
+      "start_time": {"label": "Start time", "default": ""},
+      "address": {"label": "I2C address", "default": "0x68", "options": ["0x68"], "more": true},
+      "celsius": {"label": "Chip temperature", "default": 25, "unit": "°C", "min": -40, "max": 85, "more": true},
+      "min_volts": {"label": "Works from", "default": 2.3, "unit": "V", "min": 1.5, "max": 5.5, "more": true},
+      "max_volts": {"label": "Takes at most", "default": 5.5, "unit": "V", "min": 3.3, "max": 12, "more": true},
+      "supply_ma": {"label": "Supply current", "default": 0.2, "unit": "mA", "min": 0.01, "max": 20, "more": true},
+      "pull_ohms": {"label": "Pull-up resistors", "default": 4700, "unit": "ohm", "min": 100, "max": 1000000, "more": true},
+      "out_ohms": {"label": "Output resistance", "default": 50, "unit": "ohm", "min": 1, "max": 10000, "more": true}
+    }
+  },
+  "matrix": {
+    "name": "LED matrix", "note": "MAX7219, 8 x 8", "group": "Displays", "grams": 16,
+    "pins": ["V+", "GND", "DIN", "CS", "CLK", "V+2", "GND2", "DOUT", "CS2", "CLK2"],
+    "params": {
+      "min_volts": {"label": "Works from", "default": 4.0, "unit": "V", "min": 2.5, "max": 5.5, "more": true},
+      "max_volts": {"label": "Takes at most", "default": 5.5, "unit": "V", "min": 3.3, "max": 12, "more": true},
+      "idle_ma": {"label": "Current when dark", "default": 0.5, "unit": "mA", "min": 0, "max": 50, "more": true},
+      "led_ma": {"label": "Current per lit LED", "default": 2.5, "unit": "mA", "min": 0.1, "max": 20, "more": true},
+      "out_ohms": {"label": "Output resistance", "default": 50, "unit": "ohm", "min": 1, "max": 1000, "more": true},
+      "logic_low": {"label": "Reads low below", "default": 0.8, "unit": "V", "min": 0, "max": 5, "more": true},
+      "logic_high": {"label": "Reads high above", "default": 2.2, "unit": "V", "min": 0, "max": 5, "more": true}
+    }
+  },
+  "pca9685": {
+    "name": "Servo driver", "note": "PCA9685, 16 channels", "group": "Motion", "grams": 11,
+    "pins": ["GND", "OE", "SCL", "SDA", "VCC", "V+", "VT", "GT", "PWM0", "PWM1", "PWM2", "PWM3", "PWM4", "PWM5", "PWM6", "PWM7", "PWM8", "PWM9", "PWM10", "PWM11", "PWM12", "PWM13", "PWM14", "PWM15", "G0", "G1", "G2", "G3", "G4", "G5", "G6", "G7", "G8", "G9", "G10", "G11", "G12", "G13", "G14", "G15", "P0", "P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8", "P9", "P10", "P11", "P12", "P13", "P14", "P15"],
+    "params": {
+      "address": {"label": "I2C address", "default": "0x40", "options": ["0x40", "0x41", "0x42", "0x43", "0x44", "0x45", "0x46", "0x47"]},
+      "osc_hz": {"label": "Internal oscillator", "default": 25000000, "unit": "Hz", "min": 20000000, "max": 30000000, "more": true},
+      "min_volts": {"label": "Logic works from", "default": 2.3, "unit": "V", "min": 1.5, "max": 5.5, "more": true},
+      "max_vcc": {"label": "VCC takes at most", "default": 5.5, "unit": "V", "min": 3.3, "max": 12, "more": true},
+      "max_vplus": {"label": "V+ takes at most", "default": 6.5, "unit": "V", "min": 3.3, "max": 16, "more": true},
+      "supply_ma": {"label": "Logic supply current", "default": 6.0, "unit": "mA", "min": 0.1, "max": 50, "more": true},
+      "pull_ohms": {"label": "Pull-up resistors", "default": 10000, "unit": "ohm", "min": 100, "max": 1000000, "more": true},
+      "out_ohms": {"label": "Output resistance", "default": 25, "unit": "ohm", "min": 1, "max": 1000, "more": true},
+      "logic_low": {"label": "Reads low below", "default": 0.8, "unit": "V", "min": 0, "max": 5, "more": true},
+      "logic_high": {"label": "Reads high above", "default": 2.0, "unit": "V", "min": 0, "max": 5, "more": true}
+    }
+  },
+  "loadcell": {
+    "name": "Load cell", "note": "5 kg with HX711", "group": "Sensors", "grams": 38,
+    "pins": ["GND", "DT", "SCK", "V+"],
+    "control": {"label": "Weight", "unit": "g", "min": 0, "max": 5000, "start": 0.0},
+    "params": {
+      "gain_error": {"label": "Gain error", "default": 0, "unit": "%", "min": -20, "max": 20},
+      "zero_offset": {"label": "Zero offset", "default": 12000, "min": -1000000, "max": 1000000, "more": true},
+      "counts_per_g": {"label": "Counts per gram", "default": 420, "min": 10, "max": 10000, "more": true},
+      "rate_hz": {"label": "Sample rate", "default": 10, "unit": "Hz", "min": 1, "max": 80, "more": true},
+      "noise_g": {"label": "Noise", "default": 0.1, "unit": "g", "min": 0, "max": 50, "more": true},
+      "min_volts": {"label": "Works from", "default": 2.6, "unit": "V", "min": 1.8, "max": 5.5, "more": true},
+      "max_volts": {"label": "Takes at most", "default": 5.5, "unit": "V", "min": 3.3, "max": 12, "more": true},
+      "supply_ma": {"label": "Supply current", "default": 1.5, "unit": "mA", "min": 0.1, "max": 50, "more": true},
+      "out_ohms": {"label": "Output resistance", "default": 50, "unit": "ohm", "min": 1, "max": 1000, "more": true},
+      "logic_low": {"label": "Reads low below", "default": 0.8, "unit": "V", "min": 0, "max": 5, "more": true},
+      "logic_high": {"label": "Reads high above", "default": 2.0, "unit": "V", "min": 0, "max": 5, "more": true}
+    }
+  },
+  "rfid": {
+    "name": "RFID reader", "note": "RC522, put the card on it", "group": "Sensors", "grams": 12,
+    "pins": ["SDA", "SCK", "MOSI", "MISO", "IRQ", "GND", "RST", "3V3"],
+    "control": {"label": "Card", "min": 0, "max": 1, "start": 0.0},
+    "params": {
+      "uid": {"label": "Card UID", "default": "DE AD BE EF"},
+      "min_volts": {"label": "Works from", "default": 2.5, "unit": "V", "min": 1.8, "max": 3.6, "more": true},
+      "max_volts": {"label": "Takes at most", "default": 3.6, "unit": "V", "min": 3.0, "max": 6.0, "more": true},
+      "supply_ma": {"label": "Supply current", "default": 13.0, "unit": "mA", "min": 0.5, "max": 100, "more": true},
+      "pull_ohms": {"label": "Pull-up resistors", "default": 10000, "unit": "ohm", "min": 1000, "max": 100000, "more": true},
+      "out_ohms": {"label": "Output resistance", "default": 50, "unit": "ohm", "min": 1, "max": 1000, "more": true},
+      "logic_low": {"label": "Reads low below", "default": 0.8, "unit": "V", "min": 0, "max": 5, "more": true},
+      "logic_high": {"label": "Reads high above", "default": 2.0, "unit": "V", "min": 0, "max": 5, "more": true}
+    }
+  },
+  "meter": {
+    "name": "Multimeter", "note": "Volts, milliamps, ohms, continuity", "group": "Power", "grams": 180,
+    "pins": ["COM", "V", "A"],
+    "params": {
+      "mode": {"label": "Mode", "default": "V", "options": ["Off", "V", "mA", "Ohm", "Beep"]},
+      "v_ohms": {"label": "Voltmeter resistance", "default": 10000000, "unit": "ohm", "min": 10000, "max": 100000000, "more": true},
+      "shunt_ohms": {"label": "Shunt resistance", "default": 0.1, "unit": "ohm", "min": 0.01, "max": 10, "more": true},
+      "fuse_ma": {"label": "Fuse limit", "default": 500, "unit": "mA", "min": 10, "max": 10000, "more": true},
+      "test_ma": {"label": "Ohm test current", "default": 1.0, "unit": "mA", "min": 0.05, "max": 10, "more": true},
+      "beep_ohms": {"label": "Continuity threshold", "default": 50, "unit": "ohm", "min": 1, "max": 500, "more": true}
+    }
+  },
+  "funcgen": {
+    "name": "Function generator", "note": "Sine, square, triangle", "group": "Power", "grams": 320,
+    "pins": ["OUT", "GND"],
+    "params": {
+      "on": {"label": "Output on", "default": true},
+      "shape": {"label": "Shape", "default": "Sine", "options": ["Sine", "Square", "Triangle"]},
+      "hertz": {"label": "Frequency", "default": 1000, "unit": "Hz", "min": 0.1, "max": 100000},
+      "volts": {"label": "Peak to peak", "default": 3.3, "unit": "V", "min": 0, "max": 20},
+      "offset": {"label": "Offset", "default": 1.65, "unit": "V", "min": -10, "max": 10},
+      "out_ohms": {"label": "Output impedance", "default": 50, "unit": "ohm", "min": 1, "max": 10000, "more": true}
+    }
+  }
+}

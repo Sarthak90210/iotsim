@@ -1,0 +1,99 @@
+{
+  "scene": {
+    "parts": [
+      {
+        "id": "board",
+        "kind": "uno",
+        "props": {
+          "firmware": true
+        },
+        "pose": {
+          "x": -40,
+          "z": 0,
+          "r": 0
+        },
+        "name": "Arduino Uno"
+      },
+      {
+        "id": "eye",
+        "kind": "irrx",
+        "props": {},
+        "pose": {
+          "x": 18,
+          "z": -24,
+          "r": 0
+        },
+        "name": "IR receiver"
+      },
+      {
+        "id": "lamp",
+        "kind": "ring",
+        "props": {},
+        "pose": {
+          "x": 58,
+          "z": 0,
+          "r": 0
+        },
+        "name": "Lamp"
+      },
+      {
+        "id": "control",
+        "kind": "remote",
+        "props": {},
+        "pose": {
+          "x": 118,
+          "z": 10,
+          "r": 0
+        },
+        "name": "Remote"
+      }
+    ],
+    "wires": [
+      {
+        "a": "eye.V+",
+        "b": "board.3V3",
+        "color": "#c4281f"
+      },
+      {
+        "a": "eye.GND",
+        "b": "board.GND",
+        "color": "#1d2022"
+      },
+      {
+        "a": "eye.OUT",
+        "b": "board.D2",
+        "color": "#efbf1f"
+      },
+      {
+        "a": "lamp.V+",
+        "b": "board.5V",
+        "color": "#c4281f"
+      },
+      {
+        "a": "lamp.GND",
+        "b": "board.GND2",
+        "color": "#1d2022"
+      },
+      {
+        "a": "lamp.DIN",
+        "b": "board.D6",
+        "color": "#2c9a55"
+      }
+    ]
+  },
+  "code": {
+    "board": {
+      "lang": "arduino",
+      "source": "// Receives the keys of the remote and colors the ring.\n#include <IRremote.hpp>\n#include <Adafruit_NeoPixel.h>\n\nAdafruit_NeoPixel ring(16, 6, NEO_GRB + NEO_KHZ800);\nuint32_t color = 0xFF7A20;       // red, green and blue, two digits each\nint brightness = 40;\n\nvoid paint() {\n  ring.setBrightness(brightness);\n  ring.fill(color);\n  ring.show();\n}\n\nvoid setup() {\n  Serial.begin(115200);\n  ring.begin();\n  paint();\n  IrReceiver.begin(2);\n  Serial.println(\"Press a key on the remote.\");\n}\n\nvoid loop() {\n  if (!IrReceiver.decode()) return;\n  byte key = IrReceiver.decodedIRData.command;\n  Serial.print(\"key 0x\");\n  Serial.println(key, HEX);\n  if (key == 0x0C) color = 0xFF2010;         // 1\n  if (key == 0x18) color = 0x20FF30;         // 2\n  if (key == 0x5E) color = 0x2040FF;         // 3\n  if (key == 0x08) color = 0xFF7A20;         // 4\n  if (key == 0x43) color = 0;                // PLAY\n  if (key == 0x15) brightness = min(brightness + 20, 120);   // +\n  if (key == 0x07) brightness = max(brightness - 20, 10);    // -\n  paint();\n  IrReceiver.resume();\n}\n"
+    }
+  },
+  "probes": [
+    "eye.OUT"
+  ],
+  "guide": {
+    "title": "Lamp with a remote",
+    "goal": "A ring of 16 colored LEDs that you switch with an infrared remote control.",
+    "try": "Press 1, 2, 3 or 4 on the remote, then + and -. PLAY turns the lamp off.",
+    "look": "Each key sends its own number. It appears under the code."
+  }
+}

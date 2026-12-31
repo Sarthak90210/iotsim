@@ -1,0 +1,10 @@
+{
+  "title": "Plant watering",
+  "goal": "Waters a plant when its soil is dry, and sounds an alarm when the tank is empty. A relay switches the pump.",
+  "needs": [
+    "arduino:avr"
+  ],
+  "try": "Drag the soil sensor until the soil is wet. Then empty the tank by dragging the water sensor.",
+  "look": "The relay clicks and the pump stops. With an empty tank the buzzer beeps and the pump stays off.",
+  "order": 7
+}

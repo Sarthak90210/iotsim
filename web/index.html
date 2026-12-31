@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en" data-room="day">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bench</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2315181a'/%3E%3Cpath d='M5 21h6V11h7v10h9' fill='none' stroke='%23efbf1f' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preload" href="vendor/fonts/mona-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="wiring.css">
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
+<script src="vendor/monaco/vs/loader.js"></script>
+</head>
+<body>
+<button type="button" id="skip-to-parts" class="skip-link">Skip to parts</button>
+<main id="stage"><canvas id="bench" aria-label="The bench. Drag parts to move them, click a pin and then another pin to wire them." tabindex="0"></canvas></main>
+<svg id="leads" aria-hidden="true"></svg>
+<div id="flags"></div>
+<div id="tags"></div>
+<div id="tip" class="hud" hidden></div>
+
+<section id="empty" aria-label="Get started" hidden>
+  <h1>Build a circuit.</h1>
+  <p>The boards here run the same programs as real ones. Open a small finished circuit and change it, or start from an empty bench.</p>
+  <div><button type="button" class="solid" id="lesson">Blink an LED</button><button type="button" class="soft" id="borrow">See the examples</button><button type="button" class="soft" id="first">Add an ESP32</button></div>
+</section>
+
+<header>
+  <button type="button" id="project" class="glass pill" title="Projects" aria-label="Projects"><span></span><svg class="i" aria-hidden="true"><use href="icons.svg#chevron-down"/></svg></button>
+
+  <section id="capsule" class="glass" aria-label="Simulation">
+    <div class="line">
+      <button type="button" id="run" class="solid round" aria-label="Pause" aria-keyshortcuts="Space"><svg class="i" aria-hidden="true"><use href="icons.svg#pause"/></svg></button>
+      <output id="clock" aria-live="off">0.0 s</output>
+      <button type="button" id="speed" class="plain" title="Speed of the simulation" aria-label="Simulation speed: 1x">1x</button>
+      <button type="button" id="count" class="plain" hidden aria-expanded="true" aria-controls="notes"><svg class="i" aria-hidden="true"><use href="icons.svg#triangle-alert"/></svg><span></span></button>
+      <span id="status" role="status" aria-live="polite"></span>
+    </div>
+    <ul id="notes" aria-label="Notices and faults"></ul>
+  </section>
+
+  <div id="tools" class="glass pill" role="group" aria-label="Bench tools">
+    <button type="button" id="wire-open" aria-label="Wiring diagram" aria-haspopup="dialog" aria-keyshortcuts="W" title="Wiring diagram (W)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="6" r="3"/><circle cx="19" cy="18" r="3"/><path d="M8 6h4q4 0 4 3t-4 3H9q-4 0-4 3t4 3h7"/></svg><span>Wiring</span></button>
+    <button type="button" id="undo" class="icon" title="Undo (Ctrl+Z)" aria-label="Undo" aria-keyshortcuts="Control+Z" disabled><svg class="i" aria-hidden="true"><use href="icons.svg#undo-2"/></svg></button>
+    <button type="button" id="redo" class="icon" title="Redo (Ctrl+Y)" aria-label="Redo" aria-keyshortcuts="Control+Y" disabled><svg class="i" aria-hidden="true"><use href="icons.svg#redo-2"/></svg></button>
+    <button type="button" id="light" class="icon" title="Light and sound" aria-label="Light and sound" aria-haspopup="dialog" aria-expanded="false" aria-controls="room" popovertarget="room"><svg class="i" aria-hidden="true"><use href="icons.svg#sun"/></svg></button>
+    <button type="button" id="code" class="icon" title="Code (Ctrl+E)" aria-label="Code" aria-keyshortcuts="Control+E" aria-pressed="true" aria-controls="sheet"><svg class="i" aria-hidden="true"><use href="icons.svg#panel-right"/></svg></button>
+  </div>
+</header>
+
+<dialog id="wiring" aria-labelledby="wire-title">
+  <div class="wire-top">
+    <div><h2 id="wire-title">Wiring diagram</h2><p id="wire-message" role="status"></p></div>
+    <div class="segments wire-mode" role="tablist" aria-label="Wiring view">
+      <button type="button" role="tab" id="wire-mode-schematic" aria-controls="wire-schematic-view" aria-selected="true" tabindex="0">Schematic</button>
+      <button type="button" role="tab" id="wire-mode-pairs" aria-controls="wire-pairs-view" aria-selected="false" tabindex="-1">Pin pairs</button>
+    </div>
+    <select id="wire-add" class="field" aria-label="Add a component"><option value="">＋ Add component</option></select>
+    <button type="button" id="wire-done" class="solid">Back to 3D</button>
+  </div>
+  <div id="wire-schematic-view" role="tabpanel" aria-labelledby="wire-mode-schematic">
+    <div class="sch-bar" role="toolbar" aria-label="Schematic tools">
+      <div class="sch-group">
+        <button type="button" id="sch-undo" class="icon" title="Undo (Ctrl+Z)" aria-label="Undo schematic edit" disabled><svg class="i" aria-hidden="true"><use href="icons.svg#undo-2"/></svg></button>
+        <button type="button" id="sch-redo" class="icon" title="Redo (Ctrl+Y)" aria-label="Redo schematic edit" disabled><svg class="i" aria-hidden="true"><use href="icons.svg#redo-2"/></svg></button>
+      </div>
+      <span class="sch-sep" aria-hidden="true"></span>
+      <div class="sch-group">
+        <button type="button" id="sch-rotate" class="icon" title="Rotate 90° (R)" aria-label="Rotate selected component" disabled><svg class="i" aria-hidden="true"><use href="icons.svg#rotate-cw"/></svg></button>
+        <button type="button" id="sch-duplicate" class="icon" title="Duplicate (Ctrl+D)" aria-label="Duplicate selected component" disabled><svg class="i" aria-hidden="true"><use href="icons.svg#copy"/></svg></button>
+        <button type="button" id="sch-delete" class="icon" title="Delete (Del)" aria-label="Delete selected item" disabled><svg class="i" aria-hidden="true"><use href="icons.svg#trash-2"/></svg></button>
+        <button type="button" id="sch-label" class="soft sch-txt" title="Edit net label (L)" aria-label="Edit net label" disabled>Label</button>
+      </div>
+      <span class="sch-sep" aria-hidden="true"></span>
+      <div class="sch-group">
+        <button type="button" id="sch-layout" class="soft sch-txt" title="Auto-layout schematic">Auto-layout</button>
+        <button type="button" id="sch-fit" class="soft sch-txt" title="Fit schematic (F)">Fit</button>
+        <button type="button" id="sch-focus" class="soft sch-txt" title="Focus selected component (Z)" disabled>Focus</button>
+        <button type="button" id="sch-snap" class="soft sch-txt" aria-pressed="true" title="Toggle grid snap">Snap</button>
+        <button type="button" id="sch-rails" class="soft sch-txt" aria-pressed="false" title="Show power and ground nets as schematic symbols">Rails</button>
+      </div>
+      <span class="sch-sep" aria-hidden="true"></span>
+      <div class="sch-group">
+        <button type="button" id="sch-export-svg" class="soft sch-txt" title="Export self-contained SVG">SVG</button>
+        <button type="button" id="sch-export-png" class="soft sch-txt" title="Export PNG image">PNG</button>
+        <button type="button" id="sch-wires-toggle" class="soft sch-txt" aria-expanded="false" aria-pressed="false" aria-controls="sch-side" title="Toggle wire list">Wires <span id="sch-wire-badge">0</span></button>
+      </div>
+      <div class="sch-group sch-zoom">
+        <button type="button" id="sch-zoom-out" class="icon" title="Zoom out (-)" aria-label="Zoom out"><span aria-hidden="true">−</span></button>
+        <output id="sch-zoom-label" aria-live="off">100%</output>
+        <button type="button" id="sch-zoom-in" class="icon" title="Zoom in (+)" aria-label="Zoom in"><svg class="i" aria-hidden="true"><use href="icons.svg#plus"/></svg></button>
+      </div>
+    </div>
+    <div class="sch-body-grid is-side-collapsed" id="sch-body-grid">
+      <div id="sch-stage">
+        <svg id="sch-svg" role="img" aria-label="Electrical schematic editor"></svg>
+        <p class="sch-empty">Add components above to build a schematic.</p>
+        <div id="sch-net-popover" class="sch-pop" role="dialog" aria-label="Net label" hidden>
+          <form>
+            <label>Net label<input type="text" class="field" maxlength="24" placeholder="e.g. LED_A, I2C_SDA" autocomplete="off"></label>
+            <label>Symbol type<select class="field"><option value="">Auto</option><option value="pwr">Power rail</option><option value="gnd">Ground</option></select></label>
+            <div class="row"><button type="button" class="soft" data-net-cancel>Cancel</button><button type="submit" class="solid">Apply</button></div>
+          </form>
+        </div>
+        <div id="sch-hole-popover" class="sch-pop" role="dialog" aria-label="Pick breadboard hole" hidden>
+          <label>Breadboard hole<input type="search" class="field" placeholder="Filter e.g. a1, l+.1" autocomplete="off"></label>
+          <select class="field" size="6" aria-label="Breadboard holes"></select>
+          <div class="row"><button type="button" class="soft" data-hole-cancel>Cancel</button><button type="button" class="solid" data-hole-pick>Connect</button></div>
+        </div>
+      </div>
+      <aside id="sch-side" aria-label="Schematic inspector and wires" hidden>
+        <div id="sch-meta"></div>
+        <h3>All wires <span id="sch-wire-total">0</span></h3>
+        <ul id="sch-wire-list"></ul>
+      </aside>
+    </div>
+  </div>
+  <div id="wire-pairs-view" class="wire-layout" role="tabpanel" aria-labelledby="wire-mode-pairs" hidden>
+    <section><select class="field" id="from-part" aria-label="From component"></select>
+      <input class="field" type="search" id="from-filter" placeholder="Find a pin…" aria-label="Filter from pins">
+      <div id="from-pins" class="wire-pins"></div></section>
+    <section class="wire-routes" aria-hidden="true"><span>Auto-route</span><svg id="wire-lines"></svg></section>
+    <section><select class="field" id="to-part" aria-label="To component"></select>
+      <input class="field" type="search" id="to-filter" placeholder="Find a pin…" aria-label="Filter to pins">
+      <div id="to-pins" class="wire-pins"></div></section>
+    <section class="wire-index"><h3>All wires <span id="wire-total"></span></h3><ul id="wire-list"></ul></section>
+  </div>
+</dialog>
+
+<div id="room" class="glass" popover role="dialog" aria-label="Light and sound">
+  <div class="faders">
+    <label><span>Daylight</span><input id="daylight" class="fader" type="range" min="0" max="1" step="0.01"><svg class="i" aria-hidden="true"><use href="icons.svg#sun"/></svg></label>
+    <label><span>Lamp</span><input id="lamp" class="fader" type="range" min="0" max="1" step="0.01"><svg class="i" aria-hidden="true"><use href="icons.svg#lamp-desk"/></svg></label>
+  </div>
+  <label class="set"><span>Ray tracing</span><input id="rays" type="checkbox" class="switch"></label>
+  <p id="rays-note" role="status" aria-live="polite"></p>
+  <label class="set"><span>Sound</span><input id="sound" type="checkbox" class="switch" checked></label>
+</div>
+
+<aside id="inspector" class="glass" aria-label="Selected part" hidden></aside>
+
+<aside id="sheet" class="glass thick" aria-label="Code">
+  <div id="grip" role="separator" aria-orientation="vertical" aria-label="Width of the code" aria-valuemin="340" aria-valuemax="1200" aria-valuenow="460" tabindex="0"></div>
+  <div id="no-board"><p>Add an ESP32 or turn on firmware in the inspector for an Uno, Nano, Pro Mini, Mega, NodeMCU or D1 mini.</p><button type="button" class="solid" id="add-board">Add an ESP32</button></div>
+  <div id="work">
+    <div class="line">
+      <div id="boards" class="segments" role="tablist" aria-label="Boards"></div>
+      <button type="button" id="another" class="icon" title="Add another board" aria-label="Add another board"><svg class="i" aria-hidden="true"><use href="icons.svg#plus"/></svg></button>
+      <button type="button" id="build" class="solid" title="Upload (Ctrl+Enter)" aria-keyshortcuts="Control+Enter">Upload</button>
+    </div>
+    <div class="line quiet">
+      <button type="button" id="lang" class="plain" aria-label="Board language"><span></span><svg class="i" aria-hidden="true"><use href="icons.svg#chevron-down"/></svg></button>
+      <button type="button" id="libraries" class="plain" aria-haspopup="dialog" aria-controls="arduino">Libraries</button>
+      <button type="button" id="reset" class="plain" title="What the EN button on the board does">Restart board</button>
+    </div>
+    <div id="editor"></div>
+    <div id="file">
+      <p class="for-avr">Build your program with any toolchain that makes an Intel HEX file: avr-gcc, PlatformIO, or the Arduino IDE's Export Compiled Binary. The board loads the file again each time you build.</p>
+      <p class="for-esp">Build your program with any toolchain that makes ESP32 firmware: ESP-IDF in C, PlatformIO, Rust or TinyGo. The board loads the result and restarts each time you build again.</p>
+      <label><span class="for-esp">Folder or file</span><span class="for-avr">The .hex file</span><input id="path" class="field" spellcheck="false" placeholder="/path/to/build"></label>
+      <p class="for-esp">Give an ESP-IDF <code>build</code> folder, a PlatformIO <code>.pio/build/&lt;board&gt;</code> folder, or one merged <code>.bin</code> that starts at address 0.</p>
+      <label class="soft pick"><span class="for-esp">Choose a .bin once</span><span class="for-avr">Choose a .hex once</span><input id="bin" type="file" accept=".bin"></label>
+    </div>
+    <div id="fold" role="separator" aria-orientation="horizontal" aria-label="Height of the serial monitor" aria-valuemin="90" aria-valuemax="600" aria-valuenow="190" tabindex="0"></div>
+    <section id="serial" aria-label="Serial monitor">
+      <pre id="log" tabindex="0" aria-label="What the board printed"></pre>
+      <form id="send"><input id="line" placeholder="Send to the board" autocomplete="off" aria-label="Send to the board's serial port"><button type="submit" class="icon" title="Send" aria-label="Send"><svg class="i" aria-hidden="true"><use href="icons.svg#corner-down-left"/></svg></button><button type="button" id="wipe" class="icon" title="Clear the text" aria-label="Clear the text"><svg class="i" aria-hidden="true"><use href="icons.svg#eraser"/></svg></button></form>
+    </section>
+  </div>
+</aside>
+
+<nav id="shelf" class="glass" aria-label="Parts"></nav>
+
+<section id="signals" class="hud" aria-label="Signals" hidden>
+  <div class="line">
+    <div class="segments" role="tablist" aria-label="Instruments"><button type="button" role="tab" id="tab-scope" data-pane="scope" aria-controls="scope" aria-selected="true" tabindex="0">Scope</button><button type="button" role="tab" id="tab-plot" data-pane="plot" aria-controls="plot" aria-selected="false" tabindex="-1">Plot</button><button type="button" role="tab" id="tab-chip" data-pane="chip" aria-controls="chip" aria-selected="false" tabindex="-1">Chip</button></div>
+    <span id="whose"></span>
+    <button type="button" id="close-signals" class="icon" title="Close (S)" aria-label="Close signals" aria-keyshortcuts="S"><svg class="i" aria-hidden="true"><use href="icons.svg#x"/></svg></button>
+  </div>
+  <div class="pane unused" id="scope" role="tabpanel" aria-labelledby="tab-scope">
+    <div class="bar"><label>Add a pin <select class="add"></select></label><label>Show <select class="span"></select></label><label>Trigger <select class="trigger"></select></label><button type="button" class="hold soft" aria-pressed="false">Hold</button></div>
+    <div class="traces"><ul></ul><canvas role="img" aria-label="Oscilloscope waveform traces"></canvas></div>
+    <p class="none">Point at a pin on the bench and press P to watch it here. Scroll to change the time scale, drag to look back.</p>
+  </div>
+  <div class="pane unused" id="plot" role="tabpanel" aria-labelledby="tab-plot" hidden>
+    <div class="bar"><ul></ul><label>Show <select class="span"><option value="2">2 s</option><option value="10" selected>10 s</option><option value="60">1 min</option><option value="300">5 min</option></select></label></div>
+    <div class="traces"><canvas role="img" aria-label="Serial plotter graph"></canvas></div>
+    <p class="none">Numbers your program prints are drawn here. Print them as <code>angle: 42.5</code>, or as plain numbers with commas between them.</p>
+  </div>
+  <div class="pane" id="chip" role="tabpanel" aria-labelledby="tab-chip" hidden><div class="bar"><button type="button" id="step" class="soft">Run one instruction</button><span id="step-note">Pause the simulation to run single instructions.</span></div><div id="cores"></div></div>
+</section>
+<div id="read" class="hud" hidden></div>
+
+<dialog id="library" class="glass thick" aria-label="All parts">
+  <label class="search"><svg class="i" aria-hidden="true"><use href="icons.svg#search"/></svg><input id="find" type="search" placeholder="Find a part" aria-label="Find a part" autocomplete="off" autofocus></label>
+  <p id="library-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></p>
+  <div id="kinds"></div>
+</dialog>
+
+<dialog id="create" class="glass thick" aria-labelledby="create-title"><form method="dialog"><h2 id="create-title">New project</h2>
+  <label>Name<input id="create-name" class="field" required maxlength="60" pattern="[A-Za-z0-9_\-]+" title="Letters, digits, - and _" autocomplete="off"></label>
+  <label id="create-from">Start from<select id="create-start" class="field"></select></label>
+  <div class="row"><button class="soft" value="cancel" formnovalidate>Cancel</button><button class="solid" value="ok">Create</button></div></form></dialog>
+
+<dialog id="arduino" class="glass thick" aria-labelledby="arduino-title"><h2 id="arduino-title">Arduino libraries</h2>
+  <form id="search"><input id="wanted" class="field" type="search" placeholder="Search the Arduino library index" aria-label="Search the Arduino library index"><button type="submit" class="solid">Search</button></form>
+  <p id="arduino-note" role="status" aria-live="polite"></p><ul id="found"></ul>
+  <h3>Installed</h3><p id="installed"></p>
+  <form method="dialog" class="row"><button class="soft">Done</button></form></dialog>
+
+<p id="bare" class="hud" aria-hidden="true">Press H to bring the controls back.</p>
+<div id="a11y-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+<div id="a11y-alert" class="sr-only" role="alert" aria-live="assertive" aria-atomic="true"></div>
+<script type="module" src="app.js"></script>
+<script type="module" src="accessibility.js"></script>
+</body>
+</html>

@@ -1,0 +1,116 @@
+{
+  "scene": {
+    "parts": [
+      {
+        "id": "board",
+        "kind": "uno",
+        "props": {
+          "firmware": true
+        },
+        "pose": {
+          "x": -40,
+          "z": 0,
+          "r": 0
+        },
+        "name": "Arduino Uno"
+      },
+      {
+        "id": "bb",
+        "kind": "breadboard",
+        "props": {},
+        "pose": {
+          "x": 50,
+          "z": 0,
+          "r": 0
+        }
+      },
+      {
+        "id": "clock",
+        "kind": "rtc",
+        "props": {},
+        "pose": {
+          "x": 20,
+          "z": 62,
+          "r": 0
+        },
+        "name": "Clock chip"
+      },
+      {
+        "id": "digits",
+        "kind": "clock4",
+        "props": {},
+        "pose": {
+          "x": 78,
+          "z": 62,
+          "r": 0
+        },
+        "name": "Digits"
+      }
+    ],
+    "wires": [
+      {
+        "a": "board.5V",
+        "b": "bb.l+.1",
+        "color": "#c4281f"
+      },
+      {
+        "a": "board.GND",
+        "b": "bb.l-.1",
+        "color": "#1d2022"
+      },
+      {
+        "a": "clock.V+",
+        "b": "bb.l+.5",
+        "color": "#c4281f"
+      },
+      {
+        "a": "clock.GND",
+        "b": "bb.l-.4",
+        "color": "#1d2022"
+      },
+      {
+        "a": "clock.SDA",
+        "b": "board.A4",
+        "color": "#2a6fd6"
+      },
+      {
+        "a": "clock.SCL",
+        "b": "board.A5",
+        "color": "#efbf1f"
+      },
+      {
+        "a": "digits.V+",
+        "b": "bb.l+.17",
+        "color": "#c4281f"
+      },
+      {
+        "a": "digits.GND",
+        "b": "bb.l-.18",
+        "color": "#1d2022"
+      },
+      {
+        "a": "digits.CLK",
+        "b": "board.D2",
+        "color": "#ee7a1a"
+      },
+      {
+        "a": "digits.DIO",
+        "b": "board.D3",
+        "color": "#2c9a55"
+      }
+    ]
+  },
+  "code": {
+    "board": {
+      "lang": "arduino",
+      "source": "// Reads the DS3231 clock chip and shows hours and minutes.\n#include <RTClib.h>\n#include <TM1637Display.h>\n\nRTC_DS3231 clock;\nTM1637Display digits(2, 3);\n\nvoid setup() {\n  Serial.begin(9600);\n  digits.setBrightness(4);\n  if (!clock.begin()) Serial.println(\"No clock chip. Check SDA on A4 and SCL on A5.\");\n}\n\nvoid loop() {\n  DateTime now = clock.now();\n  bool colon = now.second() % 2 == 0;\n  digits.showNumberDecEx(now.hour() * 100 + now.minute(), colon ? 0x40 : 0, true);\n  char line[20];\n  snprintf(line, sizeof line, \"%02d:%02d:%02d\", now.hour(), now.minute(), now.second());\n  Serial.println(line);\n  delay(500);\n}\n"
+    }
+  },
+  "probes": [],
+  "guide": {
+    "title": "Desk clock",
+    "goal": "A clock chip with its own battery keeps the time, and an Arduino shows it on four digits.",
+    "try": "Unplug the USB cable of the Uno in its settings, wait and plug it in again.",
+    "look": "The clock is still right, because the battery kept the chip running."
+  }
+}

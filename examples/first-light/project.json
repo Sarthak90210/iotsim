@@ -1,0 +1,87 @@
+{
+  "scene": {
+    "parts": [
+      {
+        "id": "board",
+        "kind": "esp32",
+        "props": {},
+        "pose": {
+          "x": -48,
+          "z": 0,
+          "r": 0
+        },
+        "name": "ESP32"
+      },
+      {
+        "id": "bb",
+        "kind": "breadboard",
+        "props": {},
+        "pose": {
+          "x": 28,
+          "z": 0,
+          "r": 0
+        }
+      },
+      {
+        "id": "r",
+        "kind": "resistor",
+        "props": {
+          "ohms": 330
+        },
+        "pose": {
+          "x": 14.03,
+          "z": 8.89,
+          "r": 0,
+          "y": 8.5,
+          "in": "bb"
+        },
+        "name": "330 ohm"
+      },
+      {
+        "id": "light",
+        "kind": "led",
+        "props": {},
+        "pose": {
+          "x": 20.38,
+          "z": 6.35,
+          "r": 0,
+          "y": 8.5,
+          "in": "bb"
+        },
+        "name": "LED"
+      }
+    ],
+    "wires": [
+      {
+        "a": "board.18",
+        "b": "bb.a8",
+        "color": "#efbf1f"
+      },
+      {
+        "a": "bb.a13",
+        "b": "bb.l-.12",
+        "color": "#1d2022"
+      },
+      {
+        "a": "board.GND",
+        "b": "bb.l-.1",
+        "color": "#1d2022"
+      }
+    ]
+  },
+  "code": {
+    "board": {
+      "lang": "python",
+      "python": "# Blink an LED. Pin 18 goes through a resistor to the LED's long leg.\nfrom machine import Pin\nimport time\n\nled = Pin(18, Pin.OUT)\n\nwhile True:\n    led.on()\n    print(\"on\")\n    time.sleep_ms(500)\n    led.off()\n    print(\"off\")\n    time.sleep_ms(500)\n"
+    }
+  },
+  "probes": [
+    "light.A"
+  ],
+  "guide": {
+    "title": "Blink an LED",
+    "goal": "Your first circuit: an ESP32 switches an LED on for half a second, then off for half a second.",
+    "try": "Change 500 to 100 in the code and press Upload.",
+    "look": "The small curve beside the LED shows its voltage."
+  }
+}

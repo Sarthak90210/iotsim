@@ -1,0 +1,204 @@
+{
+  "scene": {
+    "parts": [
+      {
+        "id": "board",
+        "kind": "uno",
+        "props": {
+          "firmware": true
+        },
+        "pose": {
+          "x": -62,
+          "z": 0,
+          "r": 0
+        },
+        "name": "Arduino Uno"
+      },
+      {
+        "id": "bb",
+        "kind": "breadboard",
+        "props": {},
+        "pose": {
+          "x": 28,
+          "z": 0,
+          "r": 0
+        }
+      },
+      {
+        "id": "soil",
+        "kind": "soil",
+        "props": {
+          "start": 0.2
+        },
+        "pose": {
+          "x": -20,
+          "z": 74,
+          "r": 0
+        },
+        "name": "Soil sensor"
+      },
+      {
+        "id": "tank",
+        "kind": "waterlevel",
+        "props": {
+          "start": 0.8
+        },
+        "pose": {
+          "x": 14,
+          "z": 74,
+          "r": 0
+        },
+        "name": "Tank sensor"
+      },
+      {
+        "id": "switch",
+        "kind": "relay",
+        "props": {},
+        "pose": {
+          "x": 46,
+          "z": 74,
+          "r": 0
+        },
+        "name": "Relay"
+      },
+      {
+        "id": "pump",
+        "kind": "motor",
+        "props": {},
+        "pose": {
+          "x": 100,
+          "z": 60,
+          "r": 0
+        },
+        "name": "Pump"
+      },
+      {
+        "id": "cells",
+        "kind": "aa4",
+        "props": {},
+        "pose": {
+          "x": 104,
+          "z": 6,
+          "r": 0
+        },
+        "name": "Pump batteries"
+      },
+      {
+        "id": "beep",
+        "kind": "buzzer",
+        "props": {},
+        "pose": {
+          "x": 55.94,
+          "z": -8.89,
+          "r": 0,
+          "y": 8.5,
+          "in": "bb"
+        },
+        "name": "Buzzer"
+      }
+    ],
+    "wires": [
+      {
+        "a": "board.5V",
+        "b": "bb.l+.1",
+        "color": "#c4281f"
+      },
+      {
+        "a": "board.GND",
+        "b": "bb.l-.1",
+        "color": "#1d2022"
+      },
+      {
+        "a": "soil.V+",
+        "b": "bb.l+.3",
+        "color": "#c4281f"
+      },
+      {
+        "a": "soil.GND",
+        "b": "bb.l-.4",
+        "color": "#1d2022"
+      },
+      {
+        "a": "soil.AO",
+        "b": "board.A0",
+        "color": "#2c9a55"
+      },
+      {
+        "a": "tank.V+",
+        "b": "bb.l+.11",
+        "color": "#c4281f"
+      },
+      {
+        "a": "tank.GND",
+        "b": "bb.l-.12",
+        "color": "#1d2022"
+      },
+      {
+        "a": "tank.AO",
+        "b": "board.A1",
+        "color": "#2a6fd6"
+      },
+      {
+        "a": "switch.V+",
+        "b": "bb.l+.20",
+        "color": "#c4281f"
+      },
+      {
+        "a": "switch.GND",
+        "b": "bb.l-.21",
+        "color": "#1d2022"
+      },
+      {
+        "a": "switch.IN",
+        "b": "board.D7",
+        "color": "#efbf1f"
+      },
+      {
+        "a": "cells.+",
+        "b": "switch.COM",
+        "color": "#c4281f"
+      },
+      {
+        "a": "switch.NO",
+        "b": "pump.+",
+        "color": "#ee7a1a"
+      },
+      {
+        "a": "pump.-",
+        "b": "cells.-",
+        "color": "#1d2022"
+      },
+      {
+        "a": "board.D8",
+        "b": "bb.j25",
+        "color": "#7d4fb8"
+      },
+      {
+        "a": "bb.j28",
+        "b": "bb.u-.24",
+        "color": "#1d2022"
+      },
+      {
+        "a": "bb.u-.1",
+        "b": "board.GND2",
+        "color": "#1d2022"
+      }
+    ]
+  },
+  "code": {
+    "board": {
+      "lang": "arduino",
+      "source": "// Pumps while the soil is dry and there is water in the tank.\nconst int SOIL = A0, TANK = A1, PUMP = 7, BUZZER = 8;\nconst int DRY = 500;       // the soil sensor reads higher the drier the soil is\nconst int WET = 400;       // stop later than you start, so the pump does not chatter\nconst int EMPTY = 150;     // the tank sensor reads lower the less water there is\nbool pumping = false;\n\nvoid setup() {\n  Serial.begin(9600);\n  pinMode(PUMP, OUTPUT);\n  pinMode(BUZZER, OUTPUT);\n}\n\nvoid loop() {\n  int soil = analogRead(SOIL), tank = analogRead(TANK);\n  bool empty = tank < EMPTY;\n  if (soil > DRY) pumping = true;\n  if (soil < WET) pumping = false;\n  if (empty) pumping = false;\n  digitalWrite(PUMP, pumping ? HIGH : LOW);\n  if (empty) tone(BUZZER, 1800, 80);\n  Serial.print(\"soil \");\n  Serial.print(soil);\n  Serial.print(\"  tank \");\n  Serial.print(tank);\n  Serial.println(empty ? \"  tank empty\" : pumping ? \"  watering\" : \"  fine\");\n  delay(500);\n}\n"
+    }
+  },
+  "probes": [
+    "soil.AO",
+    "tank.AO"
+  ],
+  "guide": {
+    "title": "Plant watering",
+    "goal": "Waters a plant when its soil is dry, and sounds an alarm when the tank is empty. A relay switches the pump.",
+    "try": "Drag the soil sensor until the soil is wet. Then empty the tank by dragging the water sensor.",
+    "look": "The relay clicks and the pump stops. With an empty tank the buzzer beeps and the pump stays off."
+  }
+}

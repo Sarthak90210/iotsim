@@ -1,0 +1,213 @@
+{
+  "code": {
+    "leader": {
+      "lang": "arduino",
+      "source": "// Leader: reads three analog-feedback servos turned by hand and sends their angles over ESP-NOW.\n#include <WiFi.h>\n#include <esp_now.h>\n\nconst int FEEDBACK[3] = {32, 33, 34};          // ADC1 pins, which keep working while Wi-Fi is on\nconst int MV_AT_0 = 500, MV_AT_180 = 2500;     // calibrate for your own servos\nuint8_t everyone[6] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};\n\nstruct __attribute__((packed)) Packet { uint32_t seq; uint32_t ms; int16_t deciDeg[3]; };\n\nvoid setup() {\n  Serial.begin(115200);\n  WiFi.mode(WIFI_STA);\n  if (esp_now_init() != ESP_OK) { Serial.println(\"ESP-NOW init failed\"); return; }\n  esp_now_peer_info_t peer = {};\n  memcpy(peer.peer_addr, everyone, 6);\n  esp_now_add_peer(&peer);\n  Serial.println(\"leader ready\");\n}\n\nvoid loop() {\n  static uint32_t seq = 0;\n  Packet p = {seq++, millis(), {}};\n  for (int i = 0; i < 3; i++) {\n    int mv = analogReadMilliVolts(FEEDBACK[i]);\n    p.deciDeg[i] = constrain(map(mv, MV_AT_0, MV_AT_180, 0, 1800), 0, 1800);\n  }\n  esp_now_send(everyone, (uint8_t *)&p, sizeof(p));\n  if (p.seq % 25 == 0) Serial.printf(\"sent #%u  %.1f  %.1f  %.1f\\n\", p.seq, p.deciDeg[0] / 10.0, p.deciDeg[1] / 10.0, p.deciDeg[2] / 10.0);\n  delay(20);\n}\n"
+    },
+    "follower": {
+      "lang": "arduino",
+      "source": "// Follower: receives angles over ESP-NOW and drives three servos with 50 Hz PWM.\n#include <WiFi.h>\n#include <esp_now.h>\n\nconst int SERVO[3] = {25, 26, 27};\nconst int MIN_US = 500, MAX_US = 2500;\nconst int LOW_LIMIT = 0, HIGH_LIMIT = 1800;    // safety limits, in tenths of a degree\n\nstruct __attribute__((packed)) Packet { uint32_t seq; uint32_t ms; int16_t deciDeg[3]; };\nvolatile bool fresh = false;\nPacket latest;\n\nvoid onReceive(const esp_now_recv_info_t *info, const uint8_t *data, int len) {\n  if (len != sizeof(Packet)) return;\n  memcpy(&latest, data, len);\n  fresh = true;\n}\n\nvoid writeServo(int pin, int deciDeg) {\n  int us = map(constrain(deciDeg, LOW_LIMIT, HIGH_LIMIT), 0, 1800, MIN_US, MAX_US);\n  ledcWrite(pin, (uint32_t)us * 65536 / 20000);\n}\n\nvoid setup() {\n  Serial.begin(115200);\n  for (int pin : SERVO) { ledcAttach(pin, 50, 16); writeServo(pin, 900); }\n  WiFi.mode(WIFI_STA);\n  if (esp_now_init() != ESP_OK) { Serial.println(\"ESP-NOW init failed\"); return; }\n  esp_now_register_recv_cb(onReceive);\n  Serial.println(\"follower ready\");\n}\n\nvoid loop() {\n  static uint32_t count = 0;\n  if (fresh) {\n    fresh = false;\n    for (int i = 0; i < 3; i++) writeServo(SERVO[i], latest.deciDeg[i]);\n    if (count++ % 25 == 0) Serial.printf(\"got #%u  %.1f  %.1f  %.1f\\n\", latest.seq, latest.deciDeg[0] / 10.0, latest.deciDeg[1] / 10.0, latest.deciDeg[2] / 10.0);\n  }\n  delay(1);\n}\n"
+    }
+  },
+  "scene": {
+    "parts": [
+      {
+        "id": "leader",
+        "kind": "esp32",
+        "props": {},
+        "pose": {
+          "x": -92,
+          "z": 47,
+          "r": 0
+        }
+      },
+      {
+        "id": "follower",
+        "kind": "esp32",
+        "props": {},
+        "pose": {
+          "x": 92,
+          "z": 47,
+          "r": 0
+        }
+      },
+      {
+        "id": "supply1",
+        "kind": "supply",
+        "props": {
+          "amps": 3,
+          "volts": 5
+        },
+        "pose": {
+          "x": 205,
+          "z": 0,
+          "r": 0
+        }
+      },
+      {
+        "id": "turn1",
+        "kind": "fbservo",
+        "props": {},
+        "pose": {
+          "x": -148,
+          "z": -44,
+          "r": 0
+        }
+      },
+      {
+        "id": "arm1",
+        "kind": "servo",
+        "props": {},
+        "pose": {
+          "x": 36,
+          "z": -44,
+          "r": 0
+        }
+      },
+      {
+        "id": "turn2",
+        "kind": "fbservo",
+        "props": {},
+        "pose": {
+          "x": -92,
+          "z": -44,
+          "r": 0
+        }
+      },
+      {
+        "id": "arm2",
+        "kind": "servo",
+        "props": {},
+        "pose": {
+          "x": 92,
+          "z": -44,
+          "r": 0
+        }
+      },
+      {
+        "id": "turn3",
+        "kind": "fbservo",
+        "props": {},
+        "pose": {
+          "x": -36,
+          "z": -44,
+          "r": 0
+        }
+      },
+      {
+        "id": "arm3",
+        "kind": "servo",
+        "props": {},
+        "pose": {
+          "x": 148,
+          "z": -44,
+          "r": 0
+        }
+      }
+    ],
+    "wires": [
+      {
+        "a": "turn1.V+",
+        "b": "leader.VIN",
+        "color": "#c4281f"
+      },
+      {
+        "a": "turn1.GND",
+        "b": "leader.GND",
+        "color": "#1d2022"
+      },
+      {
+        "a": "turn1.FB",
+        "b": "leader.32",
+        "color": "#efbf1f"
+      },
+      {
+        "a": "arm1.V+",
+        "b": "supply1.+",
+        "color": "#c4281f"
+      },
+      {
+        "a": "arm1.GND",
+        "b": "supply1.-",
+        "color": "#1d2022"
+      },
+      {
+        "a": "arm1.SIG",
+        "b": "follower.25",
+        "color": "#efbf1f"
+      },
+      {
+        "a": "turn2.V+",
+        "b": "leader.VIN",
+        "color": "#c4281f"
+      },
+      {
+        "a": "turn2.GND",
+        "b": "leader.GND",
+        "color": "#1d2022"
+      },
+      {
+        "a": "turn2.FB",
+        "b": "leader.33",
+        "color": "#2c9a55"
+      },
+      {
+        "a": "arm2.V+",
+        "b": "supply1.+",
+        "color": "#c4281f"
+      },
+      {
+        "a": "arm2.GND",
+        "b": "supply1.-",
+        "color": "#1d2022"
+      },
+      {
+        "a": "arm2.SIG",
+        "b": "follower.26",
+        "color": "#2c9a55"
+      },
+      {
+        "a": "turn3.V+",
+        "b": "leader.VIN",
+        "color": "#c4281f"
+      },
+      {
+        "a": "turn3.GND",
+        "b": "leader.GND",
+        "color": "#1d2022"
+      },
+      {
+        "a": "turn3.FB",
+        "b": "leader.34",
+        "color": "#2a6fd6"
+      },
+      {
+        "a": "arm3.V+",
+        "b": "supply1.+",
+        "color": "#c4281f"
+      },
+      {
+        "a": "arm3.GND",
+        "b": "supply1.-",
+        "color": "#1d2022"
+      },
+      {
+        "a": "arm3.SIG",
+        "b": "follower.27",
+        "color": "#2a6fd6"
+      },
+      {
+        "a": "supply1.-",
+        "b": "follower.GND",
+        "color": "#1d2022"
+      }
+    ]
+  },
+  "probes": [],
+  "guide": {
+    "title": "Three-axis servo mirror",
+    "goal": "Turn three servos by hand and three others copy them. Two ESP32 boards talk over ESP-NOW, without a router.",
+    "try": "Drag the horn of a transparent servo on the left. Then unplug one of its wires.",
+    "look": "The matching servo on the right follows. The curves show the feedback voltages."
+  }
+}

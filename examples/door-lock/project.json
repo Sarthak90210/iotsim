@@ -1,0 +1,157 @@
+{
+  "scene": {
+    "parts": [
+      {
+        "id": "board",
+        "kind": "esp32",
+        "props": {},
+        "pose": {
+          "x": -48,
+          "z": 0,
+          "r": 0
+        },
+        "name": "ESP32"
+      },
+      {
+        "id": "bb",
+        "kind": "breadboard",
+        "props": {},
+        "pose": {
+          "x": 28,
+          "z": 0,
+          "r": 0
+        }
+      },
+      {
+        "id": "reader",
+        "kind": "rfid",
+        "props": {},
+        "pose": {
+          "x": -8,
+          "z": 74,
+          "r": 0
+        },
+        "name": "Card reader"
+      },
+      {
+        "id": "screen",
+        "kind": "oled",
+        "props": {},
+        "pose": {
+          "x": 44,
+          "z": 66,
+          "r": 0
+        },
+        "name": "Screen"
+      },
+      {
+        "id": "bolt",
+        "kind": "servo",
+        "props": {},
+        "pose": {
+          "x": 104,
+          "z": 0,
+          "r": 0
+        },
+        "name": "Bolt"
+      }
+    ],
+    "wires": [
+      {
+        "a": "board.3V3",
+        "b": "bb.l+.1",
+        "color": "#c4281f"
+      },
+      {
+        "a": "board.GND",
+        "b": "bb.l-.1",
+        "color": "#1d2022"
+      },
+      {
+        "a": "reader.3V3",
+        "b": "bb.l+.3",
+        "color": "#c4281f"
+      },
+      {
+        "a": "reader.GND",
+        "b": "bb.l-.4",
+        "color": "#1d2022"
+      },
+      {
+        "a": "reader.SDA",
+        "b": "board.5",
+        "color": "#ee7a1a"
+      },
+      {
+        "a": "reader.SCK",
+        "b": "board.18",
+        "color": "#efbf1f"
+      },
+      {
+        "a": "reader.MOSI",
+        "b": "board.23",
+        "color": "#2a6fd6"
+      },
+      {
+        "a": "reader.MISO",
+        "b": "board.19",
+        "color": "#2c9a55"
+      },
+      {
+        "a": "reader.RST",
+        "b": "board.27",
+        "color": "#eceeea"
+      },
+      {
+        "a": "screen.V+",
+        "b": "bb.l+.18",
+        "color": "#c4281f"
+      },
+      {
+        "a": "screen.GND",
+        "b": "bb.l-.17",
+        "color": "#1d2022"
+      },
+      {
+        "a": "screen.SCL",
+        "b": "board.22",
+        "color": "#efbf1f"
+      },
+      {
+        "a": "screen.SDA",
+        "b": "board.21",
+        "color": "#2a6fd6"
+      },
+      {
+        "a": "bolt.V+",
+        "b": "board.VIN",
+        "color": "#c4281f"
+      },
+      {
+        "a": "bolt.GND",
+        "b": "board.GND2",
+        "color": "#1d2022"
+      },
+      {
+        "a": "bolt.SIG",
+        "b": "board.26",
+        "color": "#ee7a1a"
+      }
+    ]
+  },
+  "code": {
+    "board": {
+      "lang": "arduino",
+      "source": "// Unlocks for one card. Put the number of your own card into MINE.\n#include <SPI.h>\n#include <Wire.h>\n#include <MFRC522.h>\n#include <Adafruit_SSD1306.h>\n#include <ESP32Servo.h>\n\nconst String MINE = \"DE AD BE EF\";\nMFRC522 reader(5, 27);\nAdafruit_SSD1306 screen(128, 64, &Wire);\nServo bolt;\n\nvoid say(const char *big, const String &small) {\n  screen.clearDisplay();\n  screen.setTextSize(2);\n  screen.setCursor(0, 8);\n  screen.println(big);\n  screen.setTextSize(1);\n  screen.setCursor(0, 44);\n  screen.print(small);\n  screen.display();\n}\n\nvoid setup() {\n  Serial.begin(115200);\n  SPI.begin();\n  reader.PCD_Init();\n  screen.begin(SSD1306_SWITCHCAPVCC, 0x3C);\n  screen.setTextColor(SSD1306_WHITE);\n  bolt.attach(26, 500, 2500);\n  bolt.write(0);\n  say(\"Locked\", \"Show your card\");\n  Serial.println(\"Ready\");\n}\n\nvoid loop() {\n  delay(50);\n  if (!reader.PICC_IsNewCardPresent() || !reader.PICC_ReadCardSerial()) return;\n  String card;\n  for (byte i = 0; i < reader.uid.size; i++) {\n    char hex[4];\n    snprintf(hex, sizeof hex, i ? \" %02X\" : \"%02X\", reader.uid.uidByte[i]);\n    card += hex;\n  }\n  Serial.println(card);\n  if (card == MINE) {\n    say(\"Welcome\", card);\n    bolt.write(90);\n    delay(3000);\n    bolt.write(0);\n  } else {\n    say(\"No entry\", card);\n    delay(1500);\n  }\n  reader.PICC_HaltA();\n  say(\"Locked\", \"Show your card\");\n}\n"
+    }
+  },
+  "probes": [
+    "bolt.SIG"
+  ],
+  "guide": {
+    "title": "Door lock with a card",
+    "goal": "An ESP32 reads the number of an RFID card and turns a servo to unlock. A screen says who it is.",
+    "try": "Lay the card on the reader. Then change the card number in the settings of the reader.",
+    "look": "The servo turns for a known card. A changed card stays outside."
+  }
+}

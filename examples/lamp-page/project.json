@@ -1,0 +1,101 @@
+{
+  "scene": {
+    "parts": [
+      {
+        "id": "board",
+        "kind": "esp32",
+        "props": {},
+        "pose": {
+          "x": -48,
+          "z": 0,
+          "r": 0
+        },
+        "name": "ESP32"
+      },
+      {
+        "id": "bb",
+        "kind": "breadboard",
+        "props": {},
+        "pose": {
+          "x": 28,
+          "z": 0,
+          "r": 0
+        }
+      },
+      {
+        "id": "r",
+        "kind": "resistor",
+        "props": {
+          "ohms": 330
+        },
+        "pose": {
+          "x": 14.03,
+          "z": 8.89,
+          "r": 0,
+          "y": 8.5,
+          "in": "bb"
+        },
+        "name": "330 ohm"
+      },
+      {
+        "id": "light",
+        "kind": "led",
+        "props": {},
+        "pose": {
+          "x": 20.38,
+          "z": 6.35,
+          "r": 0,
+          "y": 8.5,
+          "in": "bb"
+        },
+        "name": "LED"
+      },
+      {
+        "id": "pc",
+        "kind": "laptop",
+        "props": {
+          "password": "switch-it-on",
+          "ssid": "bench-lamp"
+        },
+        "pose": {
+          "x": -290,
+          "z": 10,
+          "r": 0
+        },
+        "name": "Laptop"
+      }
+    ],
+    "wires": [
+      {
+        "a": "board.18",
+        "b": "bb.a8",
+        "color": "#efbf1f"
+      },
+      {
+        "a": "bb.a13",
+        "b": "bb.l-.12",
+        "color": "#1d2022"
+      },
+      {
+        "a": "board.GND",
+        "b": "bb.l-.1",
+        "color": "#1d2022"
+      }
+    ]
+  },
+  "code": {
+    "board": {
+      "lang": "arduino",
+      "source": "// Makes the network \"bench-lamp\" and a page with one button at http://192.168.4.1\n#include <WiFi.h>\n#include <WebServer.h>\n\nconst int LED = 18;\nWebServer server(80);\nbool on = false;\n\nvoid page() {\n  String html = \"<meta name=viewport content='width=device-width'><body style='font:24px sans-serif;text-align:center;padding-top:20vh'>\";\n  html += on ? \"<p>The lamp is on.</p><a href=/off><button>Turn it off</button></a>\" : \"<p>The lamp is off.</p><a href=/on><button>Turn it on</button></a>\";\n  server.send(200, \"text/html\", html);\n}\n\nvoid turn(bool to) {\n  on = to;\n  digitalWrite(LED, on);\n  Serial.println(on ? \"lamp on\" : \"lamp off\");\n  server.sendHeader(\"Location\", \"/\");        // back to the page\n  server.send(303);\n}\n\nvoid setup() {\n  Serial.begin(115200);\n  pinMode(LED, OUTPUT);\n  WiFi.softAP(\"bench-lamp\", \"switch-it-on\");\n  server.on(\"/\", page);\n  server.on(\"/on\", [] { turn(true); });\n  server.on(\"/off\", [] { turn(false); });\n  server.begin();\n  Serial.print(\"Open http://\");\n  Serial.println(WiFi.softAPIP());\n}\n\nvoid loop() {\n  server.handleClient();\n  delay(2);\n}\n"
+    }
+  },
+  "probes": [
+    "light.A"
+  ],
+  "guide": {
+    "title": "Lamp with its own page",
+    "goal": "The ESP32 makes its own Wi-Fi network and a web page. A laptop joins it and switches the LED, without a router.",
+    "try": "Select the laptop, open 192.168.4.1 in its browser and press the button.",
+    "look": "The LED follows the page. Every request appears under the code."
+  }
+}

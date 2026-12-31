@@ -1,0 +1,116 @@
+{
+  "scene": {
+    "parts": [
+      {
+        "id": "board",
+        "kind": "esp32",
+        "props": {},
+        "pose": {
+          "x": -48,
+          "z": 0,
+          "r": 0
+        },
+        "name": "ESP32"
+      },
+      {
+        "id": "bb",
+        "kind": "breadboard",
+        "props": {},
+        "pose": {
+          "x": 28,
+          "z": 0,
+          "r": 0
+        }
+      },
+      {
+        "id": "sensor",
+        "kind": "bme280",
+        "props": {},
+        "pose": {
+          "x": 7.68,
+          "z": 8.89,
+          "r": 0,
+          "y": 8.5,
+          "in": "bb"
+        },
+        "name": "BME280"
+      },
+      {
+        "id": "screen",
+        "kind": "oled",
+        "props": {},
+        "pose": {
+          "x": 52,
+          "z": 60,
+          "r": 0
+        },
+        "name": "Screen"
+      }
+    ],
+    "wires": [
+      {
+        "a": "board.3V3",
+        "b": "bb.l+.1",
+        "color": "#c4281f"
+      },
+      {
+        "a": "board.GND",
+        "b": "bb.l-.1",
+        "color": "#1d2022"
+      },
+      {
+        "a": "board.22",
+        "b": "bb.a7",
+        "color": "#efbf1f"
+      },
+      {
+        "a": "board.21",
+        "b": "bb.a6",
+        "color": "#2a6fd6"
+      },
+      {
+        "a": "bb.l-.7",
+        "b": "bb.a8",
+        "color": "#1d2022"
+      },
+      {
+        "a": "bb.l+.8",
+        "b": "bb.a9",
+        "color": "#c4281f"
+      },
+      {
+        "a": "screen.V+",
+        "b": "bb.l+.17",
+        "color": "#c4281f"
+      },
+      {
+        "a": "screen.GND",
+        "b": "bb.l-.16",
+        "color": "#1d2022"
+      },
+      {
+        "a": "screen.SCL",
+        "b": "bb.b7",
+        "color": "#efbf1f"
+      },
+      {
+        "a": "screen.SDA",
+        "b": "bb.b6",
+        "color": "#2a6fd6"
+      }
+    ]
+  },
+  "code": {
+    "board": {
+      "lang": "arduino",
+      "source": "// Reads the BME280 and writes what it measured on the screen, once a second.\n#include <Wire.h>\n#include <Adafruit_BME280.h>\n#include <Adafruit_SSD1306.h>\n\nAdafruit_BME280 sensor;\nAdafruit_SSD1306 screen(128, 64, &Wire);\n\nvoid setup() {\n  Serial.begin(115200);\n  if (!sensor.begin(0x76)) Serial.println(\"No BME280 at 0x76. Check its four wires.\");\n  if (!screen.begin(SSD1306_SWITCHCAPVCC, 0x3C)) Serial.println(\"No screen at 0x3C.\");\n  screen.setTextColor(SSD1306_WHITE);\n}\n\nvoid loop() {\n  float celsius = sensor.readTemperature(), humidity = sensor.readHumidity(), hpa = sensor.readPressure() / 100;\n  screen.clearDisplay();\n  screen.setTextSize(2);\n  screen.setCursor(0, 0);\n  screen.printf(\"%.1f %cC\", celsius, 247);\n  screen.setCursor(0, 22);\n  screen.printf(\"%.0f %%\", humidity);\n  screen.setCursor(0, 44);\n  screen.printf(\"%.0f hPa\", hpa);\n  screen.display();\n  Serial.printf(\"%.1f C  %.0f %%  %.0f hPa\\n\", celsius, humidity, hpa);\n  delay(1000);\n}\n"
+    }
+  },
+  "probes": [],
+  "guide": {
+    "title": "Weather station",
+    "goal": "A sensor for temperature, humidity and air pressure, shown on a small screen. Both parts share two wires.",
+    "try": "Select the BME280 and drag its temperature. Then change its humidity in the settings.",
+    "look": "The screen follows at once. Data and clock (21 and 22) carry both parts because each has its own address."
+  }
+}

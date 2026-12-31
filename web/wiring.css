@@ -1,0 +1,296 @@
+#wire-open {display:flex;align-items:center;gap:6px;font-weight:600;padding:0 11px;border-radius:20px}
+#wire-open:hover {background:var(--fill)}
+@media(max-width:1040px){#wire-open span{display:none}#wire-open{padding:0 7px}}
+@media(max-width:900px){#capsule{right:210px}}
+
+#wiring {
+  --sch-paper:#fdfcf8;
+  --sch-ink:#14181c;
+  --sch-ink-2:#45515c;
+  --sch-ref:#0f3a66;
+  --sch-body:#fffdf7;
+  --sch-net-bg:#f4f7fa;
+  --sch-glyph:#3a4a5a;
+  --sch-glyph-2:#5c6b78;
+  --sch-grid-dot:rgb(20 24 28 / .12);
+  --sch-grid-line:rgb(20 24 28 / .05);
+  --sch-pwr:#b3261e;
+  --sch-gnd:#1c2126;
+  --sch-accent:#1b5ec4;
+  --sch-pin-bg:#fff;
+  --sch-card-bg:rgb(20 24 28 / .035);
+  width:min(1440px,97vw);
+  height:min(900px,94vh);
+  background:#f2f3f0;
+  box-shadow:0 24px 80px #1115;
+  padding:14px 16px;
+}
+[data-room=night] #wiring {
+  --sch-paper:#13171b;
+  --sch-ink:#ebf0f3;
+  --sch-ink-2:#a2aeb6;
+  --sch-ref:#7ab8ff;
+  --sch-body:#1b2026;
+  --sch-net-bg:#1a222c;
+  --sch-glyph:#9cb0c2;
+  --sch-glyph-2:#7f93a5;
+  --sch-grid-dot:rgb(255 255 255 / .11);
+  --sch-grid-line:rgb(255 255 255 / .05);
+  --sch-pwr:#ff7b72;
+  --sch-gnd:#d2d9de;
+  --sch-accent:#6aa6ff;
+  --sch-pin-bg:#13171b;
+  --sch-card-bg:rgb(255 255 255 / .055);
+  background:#1b1f23;
+}
+#wiring[open] {display:grid;grid-template-rows:auto 1fr;gap:8px}
+#wiring .wire-top {display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#wiring .wire-top > div:first-child {min-width:160px;flex:1;overflow-wrap:anywhere}
+#wire-message {color:var(--ink-2);margin-top:1px;font-size:12.5px;min-height:17px}
+.wire-mode {flex:none}
+#wiring select {appearance:auto}
+#wire-add {width:min(24vw,210px);height:34px;flex:none}
+
+/* Schematic Editor */
+#wire-schematic-view {display:grid;grid-template-rows:auto 1fr;gap:8px;min-height:0}
+.sch-bar {
+  display:flex;
+  align-items:center;
+  gap:5px;
+  padding:5px 8px;
+  border-radius:12px;
+  background:var(--fill);
+  flex-wrap:wrap;
+}
+.sch-group {display:flex;align-items:center;gap:4px}
+.sch-sep {width:1px;height:19px;background:var(--hair);margin:0 2px}
+.sch-bar .icon {width:29px;height:29px}
+.sch-bar .icon .i {width:15px;height:15px}
+.sch-bar .sch-txt {height:27px;padding:0 9px;font-size:12px}
+.sch-bar .soft[aria-pressed=true] {background:var(--solid);color:var(--on-solid)}
+#sch-wire-badge {
+  display:inline-grid;
+  place-items:center;
+  min-width:18px;
+  height:17px;
+  padding:0 4px;
+  margin-left:3px;
+  border-radius:9px;
+  font-size:11px;
+  font-variant-numeric:tabular-nums;
+  background:rgb(20 24 28 / .12);
+}
+[data-room=night] #sch-wire-badge {background:rgb(255 255 255 / .16)}
+.sch-bar .soft[aria-pressed=true] #sch-wire-badge {background:rgb(255 255 255 / .24);color:inherit}
+[data-room=night] .sch-bar .soft[aria-pressed=true] #sch-wire-badge {background:rgb(20 24 28 / .22)}
+.sch-zoom {margin-left:auto}
+#sch-zoom-label {min-width:44px;text-align:center;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--ink-2)}
+
+.sch-body-grid {display:grid;grid-template-columns:minmax(0,1fr) 256px;gap:12px;min-height:0}
+.sch-body-grid.is-side-collapsed {grid-template-columns:minmax(0,1fr);gap:0}
+#sch-stage {
+  position:relative;
+  min-width:0;
+  min-height:0;
+  border-radius:14px;
+  overflow:hidden;
+  border:1px solid var(--hair);
+  background:var(--sch-paper);
+  cursor:grab;
+}
+#sch-stage.is-panning {cursor:grabbing}
+#sch-stage.is-space {cursor:grab}
+#sch-svg {width:100%;height:100%;display:block;touch-action:none;user-select:none}
+.sch-empty {
+  display:none;
+  position:absolute;
+  inset:0;
+  place-items:center;
+  pointer-events:none;
+  color:var(--sch-ink-2);
+  font-size:14px;
+}
+#sch-stage.is-empty .sch-empty {display:grid}
+
+/* SVG Schematic drafting styles */
+.sch-grid-dot {fill:var(--sch-grid-dot)}
+.sch-grid-line {fill:none;stroke:var(--sch-grid-line);stroke-width:1}
+.sch-sym-stroke {fill:none;stroke:var(--sch-ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sch-sym-open {fill:var(--sch-body)}
+.sch-sym-fill {fill:var(--sch-ink)}
+.sch-sym-thin {fill:none;stroke:var(--sch-ink);stroke-width:1.35;stroke-linecap:round;stroke-linejoin:round}
+.sch-sym-dot {fill:var(--sch-body);stroke:var(--sch-ink);stroke-width:1.7}
+.sch-arrow-solid {fill:var(--sch-ink)}
+.sch-pkg-dashed {fill:none;stroke:var(--sch-ink-2);stroke-width:1.2;stroke-dasharray:4 3}
+.sch-ic-body {fill:var(--sch-body);stroke:var(--sch-ink);stroke-width:2}
+.sch-net-device {fill:var(--sch-net-bg);stroke:var(--sch-glyph);stroke-width:1.8;stroke-dasharray:5 3}
+.sch-bb-body {fill:var(--sch-card-bg);stroke:var(--sch-ink-2);stroke-width:1.8;stroke-dasharray:6 3}
+.sch-glyph-stroke {fill:none;stroke:var(--sch-glyph);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.sch-glyph-thin {fill:none;stroke:var(--sch-glyph-2);stroke-width:1.1;stroke-linecap:round;stroke-linejoin:round}
+.sch-glyph-fill {fill:var(--sch-glyph)}
+.sch-status-on {fill:#22a055}
+.sch-pin-stub {stroke:var(--sch-ink);stroke-width:1.8;stroke-linecap:round}
+.sch-pin-arrow {fill:var(--sch-ref);pointer-events:none}
+.sch-hit {fill:transparent;cursor:move}
+.sch-select-ring {fill:none;stroke:var(--sch-accent);stroke-width:1.9;stroke-dasharray:5 3;pointer-events:none}
+
+.sch-ref {font:700 13px "Mona Sans",system-ui,sans-serif;fill:var(--sch-ref);pointer-events:none}
+.sch-user {font:600 10.5px "Mona Sans",system-ui,sans-serif;fill:var(--sch-ink);pointer-events:none}
+.sch-val {font:500 10.5px "JetBrains Mono",monospace;fill:var(--sch-ink-2);pointer-events:none}
+.sch-pol {font:700 12px "JetBrains Mono",monospace;fill:var(--sch-ink);pointer-events:none}
+.sch-ic-center {font:700 14px "Mona Sans",system-ui,sans-serif;fill:var(--sch-ink);pointer-events:none}
+.sch-ic-sub {font:500 11px "Mona Sans",system-ui,sans-serif;fill:var(--sch-ink-2);pointer-events:none}
+.sch-ic-micro {font:600 8.5px "JetBrains Mono",monospace;fill:var(--sch-glyph-2);pointer-events:none}
+.sch-pin-label {font:650 11.5px "JetBrains Mono",monospace;fill:var(--sch-ink);pointer-events:none}
+.sch-pin-label.is-compact {font-size:9.5px}
+.sch-pin-label.is-pwr {fill:var(--sch-pwr)}
+.sch-pin-label.is-gnd {fill:var(--sch-gnd)}
+.sch-pin-micro {font:600 9.5px "JetBrains Mono",monospace;fill:var(--sch-ink-2);pointer-events:none}
+
+.sch-pin {cursor:crosshair;outline:none}
+.sch-pin-hit {fill:transparent}
+.sch-pin-ring {fill:var(--sch-pin-bg);stroke:var(--sch-ink-2);stroke-width:1.6;transition:r .12s,stroke .12s,fill .12s}
+.sch-pin.is-pwr .sch-pin-ring {stroke:var(--sch-pwr)}
+.sch-pin.is-gnd .sch-pin-ring {stroke:var(--sch-gnd)}
+.sch-pin:hover .sch-pin-ring,
+.sch-pin.is-hot .sch-pin-ring,
+.sch-pin:focus-visible .sch-pin-ring {fill:var(--sch-accent);stroke:var(--sch-accent);r:4.8}
+.sch-pin.is-pending .sch-pin-ring {fill:var(--sch-accent);stroke:var(--sch-paper);stroke-width:2}
+
+.sch-wire-hit {fill:none;stroke:transparent;stroke-width:12;cursor:pointer;stroke-linecap:square}
+.sch-wire-seg {fill:none;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.sch-net.is-selected .sch-wire-seg {stroke-width:3.8;filter:drop-shadow(0 0 2px rgb(27 94 196 / .45))}
+.sch-wire-loose {stroke-width:2;stroke-dasharray:4 4;stroke-linecap:round;cursor:pointer}
+.sch-loose-end {fill:var(--sch-paper);stroke-width:1.8}
+.sch-wire-preview {fill:none;stroke:var(--sch-accent);stroke-width:2.2;stroke-dasharray:5 4;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.sch-pin-preview {fill:var(--sch-accent);pointer-events:none}
+.sch-pin-preview-target {fill:none;stroke:var(--sch-accent);stroke-width:2;pointer-events:none}
+
+.sch-cross-mask {stroke:var(--sch-paper);stroke-width:5.5;stroke-linecap:butt;pointer-events:none}
+.sch-cross-arc {fill:none;stroke-width:2.3;stroke-linecap:round;pointer-events:none}
+.sch-junction-dot {stroke:var(--sch-paper);stroke-width:1.1;pointer-events:none}
+
+.sch-flag {cursor:pointer}
+.sch-flag-stem {stroke-width:2;stroke-linecap:round;pointer-events:none}
+.sch-flag-bar {stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.sch-flag-text {font:700 10.5px "JetBrains Mono",monospace;fill:var(--sch-ink);paint-order:stroke;stroke:var(--sch-paper);stroke-width:3px}
+.sch-flag-text.is-pwr {fill:var(--sch-pwr)}
+.sch-net-label {cursor:pointer}
+.sch-label-box {fill:var(--sch-body);stroke-width:1.6}
+.sch-label-text {font:700 10px "JetBrains Mono",monospace;fill:var(--sch-ink)}
+.sch-wire-tag {pointer-events:none}
+.sch-wire-tag-bg {fill:var(--sch-body);stroke-width:1.2}
+.sch-wire-tag-text {font:700 9.5px "JetBrains Mono",monospace;fill:var(--sch-ink)}
+
+/* Popovers inside schematic stage */
+.sch-pop {
+  position:absolute;
+  top:14px;
+  left:14px;
+  width:250px;
+  padding:12px;
+  border-radius:14px;
+  background:var(--thick);
+  border:1px solid var(--hair);
+  box-shadow:0 12px 32px var(--drop);
+  display:grid;
+  gap:8px;
+  z-index:4;
+}
+.sch-pop form {display:grid;gap:8px}
+.sch-pop label {font-size:12.5px;display:grid;gap:4px}
+.sch-pop .field {height:32px;font-size:13px}
+.sch-pop select[size] {height:auto;padding:4px}
+.sch-pop .row {display:flex;justify-content:flex-end;gap:6px}
+.sch-pop .soft, .sch-pop .solid {height:30px;padding:0 12px;font-size:12.5px}
+
+/* Schematic sidebar (collapsible) */
+#sch-side {
+  display:grid;
+  grid-template-rows:auto auto 1fr;
+  gap:8px;
+  min-height:0;
+  padding-left:12px;
+  border-left:1px solid var(--hair);
+}
+#sch-meta {min-height:0}
+.sch-meta-card {
+  display:grid;
+  gap:4px;
+  padding:10px;
+  border-radius:12px;
+  background:var(--fill);
+  font-size:12.5px;
+}
+.sch-meta-card strong {font-size:13.5px}
+.sch-meta-sub {color:var(--ink-2)}
+.sch-meta-card small {font-family:"JetBrains Mono",monospace;font-size:11px;color:var(--ink-2)}
+.sch-meta-card .soft {height:27px;padding:0 10px;font-size:12px;margin-top:2px;justify-self:start}
+.sch-meta-actions {display:flex;gap:6px;flex-wrap:wrap;margin-top:3px}
+.sch-meta-hint {font-size:12.5px;color:var(--ink-2);line-height:1.4}
+#sch-side h3 {font-size:13px;font-weight:650;margin-top:2px}
+#sch-wire-total {color:var(--ink-2);margin-left:4px;font-weight:500}
+#sch-wire-list {overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;display:grid;gap:2px;align-content:start}
+#sch-wire-list li {display:flex;align-items:center;gap:4px;border-radius:10px;padding:2px}
+#sch-wire-list li:hover {background:var(--fill)}
+.sch-wire-empty {color:var(--ink-2);font-size:12.5px;padding:6px}
+.sch-wire-item {
+  flex:1;
+  min-width:0;
+  display:flex;
+  align-items:center;
+  gap:8px;
+  text-align:left;
+  padding:5px 6px;
+  border-radius:8px;
+  cursor:pointer;
+}
+.sch-wire-item.is-selected {background:var(--fill-2)}
+.sch-wire-item span {display:grid;min-width:0}
+.sch-wire-item b {font:650 11.5px "JetBrains Mono",monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sch-wire-item small {font-size:11.5px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sch-swatch {width:10px;height:10px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1px rgb(0 0 0 / .2)}
+#sch-wire-list .icon {width:28px;height:28px}
+#sch-wire-list .icon .i {width:15px;height:15px}
+
+/* Preserved Pin Pairs Mode */
+.wire-layout {display:grid;grid-template-columns:minmax(0,1fr) 15% minmax(0,1fr) minmax(0,1fr);min-height:0}
+.wire-layout section {display:grid;grid-template-rows:auto auto 1fr;min-height:0;gap:10px}
+.wire-layout select {font-weight:650;cursor:pointer}
+.wire-layout option {color:CanvasText;background:Canvas}
+.wire-layout input {font-size:13px}
+.wire-pins,#wire-list {overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.wire-pins button {display:flex;align-items:center;gap:10px;padding:0 12px;border-radius:10px;width:100%;height:40px;margin-bottom:3px;background:var(--fill);cursor:pointer}
+.wire-pins button:focus-visible {outline-offset:-2px}
+.wire-pins small {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink-2)}
+.wire-pins i,.jump i {width:12px;height:12px;flex:none;box-shadow:inset 0 0 0 2px var(--fill-2);border-radius:50%;background:var(--lid)}
+.wire-pins i {margin-left:auto}
+#to-pins button {flex-direction:row-reverse}
+#to-pins i {margin:0 auto 0 0}
+.wire-pins button:hover,#wire-list li:hover {background:var(--fill-2)}
+.wire-pins button[aria-pressed=true] {background:var(--solid);color:var(--on-solid)}
+.wire-pins button[aria-pressed=true] small {color:inherit}
+.wire-layout .wire-routes {grid-template-rows:86px 1fr;min-width:0}
+.wire-routes span {align-self:center;text-align:center;font-size:12px;color:var(--ink-2)}
+#wire-lines {width:100%;height:100%;min-height:0;background:radial-gradient(var(--fill-2) 1px,transparent 1px) center / 14px 14px}
+.wire-layout .wire-index {margin-left:20px;padding-left:18px;border-left:1px solid var(--hair);grid-template-rows:auto 1fr}
+#wire-total {color:var(--ink-2);margin-left:6px}
+#wire-list li {display:flex;align-items:center;padding:6px;gap:6px;border-radius:10px;font-size:13px}
+.jump {display:flex;align-items:center;gap:9px;text-align:left;flex:1;min-width:0;overflow-wrap:anywhere;cursor:pointer}
+.jump:disabled {cursor:default}
+#wire-list .icon {flex:none}
+
+@media(max-width:860px){
+  .sch-body-grid {grid-template-columns:1fr;grid-template-rows:1fr 180px}
+  .sch-body-grid.is-side-collapsed {grid-template-columns:1fr;grid-template-rows:1fr}
+  #sch-side {border-left:0;border-top:1px solid var(--hair);padding:8px 0 0}
+  #sch-wire-list {display:flex;overflow:auto}
+  #sch-wire-list li {min-width:190px}
+}
+@media(max-width:760px){
+  .wire-layout{grid-template-columns:44% 12% 44%;grid-template-rows:1fr 28%;gap:0}
+  .wire-layout .wire-index{grid-column:1/-1;margin:10px 0 0;padding:0;border:none}
+  #wire-list{display:flex;overflow:auto}
+  #wire-list li{min-width:185px}
+  .wire-routes span{visibility:hidden}
+}

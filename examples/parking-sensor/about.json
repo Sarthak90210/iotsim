@@ -1,0 +1,10 @@
+{
+  "title": "Parking sensor",
+  "goal": "Measures the distance with sound and beeps faster the closer you get. A Nano, a distance sensor, two LEDs and a buzzer.",
+  "needs": [
+    "arduino:avr"
+  ],
+  "try": "Drag the distance sensor to bring the wall closer.",
+  "look": "The beeps get faster, and below 10 cm the red LED stays on. Beyond 15 cm it is quiet and green.",
+  "order": 6
+}

@@ -1,0 +1,27 @@
+[package]
+name = "lab"
+version = "0.1.0"
+edition = "2021"
+description = "Interactive ESP32 lab: many boards, one clock, shared radio, circuits and a 3D bench"
+
+[dependencies]
+avr = { path = "../engine/avr" }
+emu-core = { path = "../engine/emu-core" }
+xtensa-lx7 = { path = "../engine/xtensa-lx7" }
+cpp_demangle = "0.4"
+esp32 = { path = "../engine/esp32" }
+esp32s3 = { path = "../engine/esp32s3" }
+esp32c3 = { path = "../engine/esp32c3" }
+riscv-rv32 = { path = "../engine/riscv-rv32" }
+esp-soc = { path = "../engine/esp-soc" }
+esp-periph = { path = "../engine/esp-periph" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+smoltcp = { version = "0.14", default-features = false, features = ["std", "medium-ethernet", "proto-ipv4", "multicast", "socket-tcp", "socket-udp", "socket-icmp", "socket-dhcpv4", "auto-icmp-echo-reply"] }
+tungstenite = { version = "0.24", default-features = false, features = ["handshake"] }
+
+[profile.release]
+opt-level = 3
+debug = 1
+
+[workspace]

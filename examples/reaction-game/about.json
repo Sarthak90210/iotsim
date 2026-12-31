@@ -1,0 +1,8 @@
+{
+  "title": "Reaction game",
+  "goal": "Wait for the light, then press as fast as you can. A button, an LED and a buzzer.",
+  "needs": [],
+  "try": "Press the button on the bench when the LED lights up.",
+  "look": "Your time in milliseconds appears under the code.",
+  "order": 3
+}

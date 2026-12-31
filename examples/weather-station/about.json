@@ -1,0 +1,10 @@
+{
+  "title": "Weather station",
+  "goal": "A sensor for temperature, humidity and air pressure, shown on a small screen. Both parts share two wires.",
+  "needs": [
+    "esp32:esp32"
+  ],
+  "try": "Select the BME280 and drag its temperature. Then change its humidity in the settings.",
+  "look": "The screen follows at once. Data and clock (21 and 22) carry both parts because each has its own address.",
+  "order": 4
+}

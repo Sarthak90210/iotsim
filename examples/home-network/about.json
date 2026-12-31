@@ -1,0 +1,11 @@
+{
+  "title": "Smart home",
+  "goal": "A knob on one board dims a lamp on another, through a Wi-Fi router and a message server on a laptop.",
+  "needs": [
+    "esp32:esp32",
+    "esp8266:esp8266"
+  ],
+  "try": "Turn the knob. Then select the laptop and open sensor.local in its browser.",
+  "look": "The LED follows the knob, and the laptop shows every message on the way.",
+  "order": 13
+}

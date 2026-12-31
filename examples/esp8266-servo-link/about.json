@@ -1,0 +1,10 @@
+{
+  "title": "Wireless servo",
+  "goal": "One servo copies another over the air. A NodeMCU sends and a D1 mini receives.",
+  "needs": [
+    "esp8266:esp8266"
+  ],
+  "try": "Turn the transparent servo by hand.",
+  "look": "The other servo follows, and the blue LED on the D1 mini shows that messages arrive.",
+  "order": 12
+}

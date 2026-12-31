@@ -1,0 +1,8 @@
+{
+  "title": "Night light",
+  "goal": "A lamp that gets brighter as the room gets darker. A light sensor and a dimmed LED.",
+  "needs": [],
+  "try": "Drag the light sensor up and down, or turn the room dark with the sun button.",
+  "look": "The two curves: the sensor voltage falls and the LED stays on for longer.",
+  "order": 2
+}

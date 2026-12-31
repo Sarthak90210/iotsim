@@ -1,0 +1,198 @@
+{
+  "scene": {
+    "parts": [
+      {
+        "id": "board",
+        "kind": "nano",
+        "props": {
+          "firmware": true
+        },
+        "pose": {
+          "x": 8.948,
+          "z": 1.266,
+          "r": 1.571,
+          "y": 8.533,
+          "in": "bb"
+        },
+        "name": "Arduino Nano"
+      },
+      {
+        "id": "bb",
+        "kind": "breadboard",
+        "props": {},
+        "pose": {
+          "x": 28,
+          "z": 0,
+          "r": 0
+        }
+      },
+      {
+        "id": "eyes",
+        "kind": "sonar",
+        "props": {
+          "start": 0.55
+        },
+        "pose": {
+          "x": 28,
+          "z": 78,
+          "r": 0
+        },
+        "name": "Distance sensor"
+      },
+      {
+        "id": "r1",
+        "kind": "resistor",
+        "props": {
+          "ohms": 330
+        },
+        "pose": {
+          "x": 39.43,
+          "z": 11.43,
+          "r": 0,
+          "y": 8.533,
+          "in": "bb"
+        },
+        "name": "330 ohm"
+      },
+      {
+        "id": "r2",
+        "kind": "resistor",
+        "props": {
+          "ohms": 330
+        },
+        "pose": {
+          "x": 39.43,
+          "z": -11.43,
+          "r": 0,
+          "y": 8.533,
+          "in": "bb"
+        },
+        "name": "330 ohm (2)"
+      },
+      {
+        "id": "near",
+        "kind": "led",
+        "props": {},
+        "pose": {
+          "x": 45.78,
+          "z": 8.89,
+          "r": 0,
+          "y": 8.533,
+          "in": "bb"
+        },
+        "name": "Near"
+      },
+      {
+        "id": "far",
+        "kind": "led",
+        "props": {
+          "color": "#2fd15a",
+          "vf": 2
+        },
+        "pose": {
+          "x": 45.78,
+          "z": -8.89,
+          "r": 0,
+          "y": 8.533,
+          "in": "bb"
+        },
+        "name": "Free"
+      },
+      {
+        "id": "beep",
+        "kind": "buzzer",
+        "props": {},
+        "pose": {
+          "x": 61.02,
+          "z": 8.89,
+          "r": 0,
+          "y": 8.533,
+          "in": "bb"
+        },
+        "name": "Buzzer"
+      }
+    ],
+    "wires": [
+      {
+        "a": "bb.j12",
+        "b": "bb.u+.10",
+        "color": "#c4281f"
+      },
+      {
+        "a": "bb.j14",
+        "b": "bb.u-.12",
+        "color": "#1d2022"
+      },
+      {
+        "a": "bb.u-.25",
+        "b": "bb.l-.25",
+        "color": "#1d2022"
+      },
+      {
+        "a": "eyes.V+",
+        "b": "bb.u+.20",
+        "color": "#c4281f"
+      },
+      {
+        "a": "eyes.GND",
+        "b": "bb.l-.20",
+        "color": "#1d2022"
+      },
+      {
+        "a": "eyes.TRIG",
+        "b": "bb.a4",
+        "color": "#efbf1f"
+      },
+      {
+        "a": "eyes.ECHO",
+        "b": "bb.a5",
+        "color": "#2a6fd6"
+      },
+      {
+        "a": "bb.a8",
+        "b": "bb.a18",
+        "color": "#ee7a1a"
+      },
+      {
+        "a": "bb.a23",
+        "b": "bb.l-.19",
+        "color": "#1d2022"
+      },
+      {
+        "a": "bb.a7",
+        "b": "bb.j18",
+        "color": "#2c9a55"
+      },
+      {
+        "a": "bb.j23",
+        "b": "bb.u-.19",
+        "color": "#1d2022"
+      },
+      {
+        "a": "bb.a10",
+        "b": "bb.a27",
+        "color": "#7d4fb8"
+      },
+      {
+        "a": "bb.a30",
+        "b": "bb.l-.24",
+        "color": "#1d2022"
+      }
+    ]
+  },
+  "code": {
+    "board": {
+      "lang": "arduino",
+      "source": "// Sends a short chirp, times the echo and beeps faster the closer the wall is.\nconst int TRIG = 9, ECHO = 8, RED = 5, GREEN = 6, BUZZER = 3;\n\nvoid setup() {\n  Serial.begin(9600);\n  pinMode(TRIG, OUTPUT);\n  pinMode(ECHO, INPUT);\n  pinMode(RED, OUTPUT);\n  pinMode(GREEN, OUTPUT);\n  pinMode(BUZZER, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(TRIG, HIGH);\n  delayMicroseconds(10);\n  digitalWrite(TRIG, LOW);\n  long echo = pulseIn(ECHO, HIGH, 30000);    // microseconds, 0 when nothing answers\n  int cm = echo / 58;                        // sound needs 58 us for 1 cm there and back\n  bool wall = echo > 0 && cm < 15;\n  digitalWrite(RED, wall && cm < 10);\n  digitalWrite(GREEN, !wall);\n  Serial.print(cm);\n  Serial.println(\" cm\");\n  if (!wall) {\n    noTone(BUZZER);\n    delay(200);\n  } else if (cm < 10) {\n    tone(BUZZER, 2000);\n    delay(60);\n  } else {\n    tone(BUZZER, 2000, 40);\n    delay(map(cm, 10, 15, 100, 500));\n  }\n}\n"
+    }
+  },
+  "probes": [
+    "eyes.ECHO"
+  ],
+  "guide": {
+    "title": "Parking sensor",
+    "goal": "Measures the distance with sound and beeps faster the closer you get. A Nano, a distance sensor, two LEDs and a buzzer.",
+    "try": "Drag the distance sensor to bring the wall closer.",
+    "look": "The beeps get faster, and below 10 cm the red LED stays on. Beyond 15 cm it is quiet and green."
+  }
+}

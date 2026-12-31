@@ -1,0 +1,141 @@
+{
+  "scene": {
+    "parts": [
+      {
+        "id": "board",
+        "kind": "esp32",
+        "props": {},
+        "pose": {
+          "x": -48,
+          "z": 0,
+          "r": 0
+        },
+        "name": "ESP32"
+      },
+      {
+        "id": "bb",
+        "kind": "breadboard",
+        "props": {},
+        "pose": {
+          "x": 28,
+          "z": 0,
+          "r": 0
+        }
+      },
+      {
+        "id": "r",
+        "kind": "resistor",
+        "props": {
+          "ohms": 330
+        },
+        "pose": {
+          "x": 14.03,
+          "z": 8.89,
+          "r": 0,
+          "y": 8.5,
+          "in": "bb"
+        },
+        "name": "330 ohm"
+      },
+      {
+        "id": "light",
+        "kind": "led",
+        "props": {},
+        "pose": {
+          "x": 20.38,
+          "z": 6.35,
+          "r": 0,
+          "y": 8.5,
+          "in": "bb"
+        },
+        "name": "LED"
+      },
+      {
+        "id": "eye",
+        "kind": "ldr",
+        "props": {},
+        "pose": {
+          "x": 40.7,
+          "z": -8.89,
+          "r": 0,
+          "y": 8.5,
+          "in": "bb"
+        },
+        "name": "Light sensor"
+      },
+      {
+        "id": "down",
+        "kind": "resistor",
+        "props": {
+          "ohms": 10000
+        },
+        "pose": {
+          "x": 47.05,
+          "z": 8.89,
+          "r": 0,
+          "y": 8.5,
+          "in": "bb"
+        },
+        "name": "10 kohm"
+      }
+    ],
+    "wires": [
+      {
+        "a": "board.18",
+        "b": "bb.a8",
+        "color": "#efbf1f"
+      },
+      {
+        "a": "bb.a13",
+        "b": "bb.l-.12",
+        "color": "#1d2022"
+      },
+      {
+        "a": "board.GND",
+        "b": "bb.l-.1",
+        "color": "#1d2022"
+      },
+      {
+        "a": "board.3V3",
+        "b": "bb.u+.1",
+        "color": "#c4281f"
+      },
+      {
+        "a": "bb.u+.17",
+        "b": "bb.j20",
+        "color": "#c4281f"
+      },
+      {
+        "a": "board.34",
+        "b": "bb.e21",
+        "color": "#2c9a55"
+      },
+      {
+        "a": "bb.f21",
+        "b": "bb.d21",
+        "color": "#2c9a55"
+      },
+      {
+        "a": "bb.a25",
+        "b": "bb.l-.21",
+        "color": "#1d2022"
+      }
+    ]
+  },
+  "code": {
+    "board": {
+      "lang": "python",
+      "python": "# The light sensor and a 10 kohm resistor share 3.3 V. Less light, less voltage on pin 34.\nfrom machine import ADC, PWM, Pin\nimport time\n\neye = ADC(Pin(34), atten=ADC.ATTN_11DB)\nlamp = PWM(Pin(18), freq=1000)\n\nwhile True:\n    light = eye.read_u16()                       # 0 is dark, 65535 is bright\n    lamp.duty_u16(65535 - light)     # the darker the room, the brighter the lamp\n    print(\"light:\", light)\n    time.sleep_ms(100)\n"
+    }
+  },
+  "probes": [
+    "eye.2",
+    "light.A"
+  ],
+  "guide": {
+    "title": "Night light",
+    "goal": "A lamp that gets brighter as the room gets darker. A light sensor and a dimmed LED.",
+    "try": "Drag the light sensor up and down, or turn the room dark with the sun button.",
+    "look": "The two curves: the sensor voltage falls and the LED stays on for longer."
+  }
+}

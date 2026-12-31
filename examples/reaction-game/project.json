@@ -1,0 +1,138 @@
+{
+  "scene": {
+    "parts": [
+      {
+        "id": "board",
+        "kind": "esp32",
+        "props": {},
+        "pose": {
+          "x": -48,
+          "z": 0,
+          "r": 0
+        },
+        "name": "ESP32"
+      },
+      {
+        "id": "bb",
+        "kind": "breadboard",
+        "props": {},
+        "pose": {
+          "x": 28,
+          "z": 0,
+          "r": 0
+        }
+      },
+      {
+        "id": "r",
+        "kind": "resistor",
+        "props": {
+          "ohms": 330
+        },
+        "pose": {
+          "x": 3.87,
+          "z": 8.89,
+          "r": 0,
+          "y": 8.5,
+          "in": "bb"
+        },
+        "name": "330 ohm"
+      },
+      {
+        "id": "light",
+        "kind": "led",
+        "props": {},
+        "pose": {
+          "x": 10.22,
+          "z": 6.35,
+          "r": 0,
+          "y": 8.5,
+          "in": "bb"
+        },
+        "name": "LED"
+      },
+      {
+        "id": "press",
+        "kind": "button",
+        "props": {},
+        "pose": {
+          "x": 29.27,
+          "z": -7.62,
+          "r": 0,
+          "y": 8.5,
+          "in": "bb"
+        },
+        "name": "Button"
+      },
+      {
+        "id": "beep",
+        "kind": "buzzer",
+        "props": {},
+        "pose": {
+          "x": 53.4,
+          "z": 8.89,
+          "r": 0,
+          "y": 8.5,
+          "in": "bb"
+        },
+        "name": "Buzzer"
+      }
+    ],
+    "wires": [
+      {
+        "a": "board.18",
+        "b": "bb.a4",
+        "color": "#efbf1f"
+      },
+      {
+        "a": "bb.a9",
+        "b": "bb.l-.8",
+        "color": "#1d2022"
+      },
+      {
+        "a": "board.GND",
+        "b": "bb.l-.1",
+        "color": "#1d2022"
+      },
+      {
+        "a": "board.4",
+        "b": "bb.j15",
+        "color": "#2c9a55"
+      },
+      {
+        "a": "bb.g17",
+        "b": "bb.e18",
+        "color": "#1d2022"
+      },
+      {
+        "a": "bb.a18",
+        "b": "bb.l-.15",
+        "color": "#1d2022"
+      },
+      {
+        "a": "board.19",
+        "b": "bb.a24",
+        "color": "#ee7a1a"
+      },
+      {
+        "a": "bb.a27",
+        "b": "bb.l-.23",
+        "color": "#1d2022"
+      }
+    ]
+  },
+  "code": {
+    "board": {
+      "lang": "python",
+      "python": "# Wait for the light, then press the button.\nfrom machine import PWM, Pin\nimport random, time\n\nlamp = Pin(18, Pin.OUT)\nbutton = Pin(4, Pin.IN, Pin.PULL_UP)     # reads 0 while it is pressed\nbuzzer = PWM(Pin(19), freq=880, duty_u16=0)\n\nwhile True:\n    lamp.off()\n    print(\"get ready\")\n    time.sleep_ms(random.randint(1500, 4000))\n    if button.value() == 0:\n        print(\"too early\")\n        continue\n    lamp.on()\n    start = time.ticks_ms()\n    while button.value():\n        time.sleep_ms(1)\n    print(\"your time:\", time.ticks_diff(time.ticks_ms(), start), \"ms\")\n    buzzer.duty_u16(20000)\n    time.sleep_ms(150)\n    buzzer.duty_u16(0)\n    while button.value() == 0:\n        time.sleep_ms(10)\n"
+    }
+  },
+  "probes": [
+    "light.A"
+  ],
+  "guide": {
+    "title": "Reaction game",
+    "goal": "Wait for the light, then press as fast as you can. A button, an LED and a buzzer.",
+    "try": "Press the button on the bench when the LED lights up.",
+    "look": "Your time in milliseconds appears under the code."
+  }
+}

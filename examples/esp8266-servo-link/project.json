@@ -1,0 +1,125 @@
+{
+  "scene": {
+    "parts": [
+      {
+        "id": "leader",
+        "kind": "nodemcu",
+        "props": {
+          "firmware": true
+        },
+        "pose": {
+          "x": -63,
+          "z": 36,
+          "r": 0
+        },
+        "name": "Sender"
+      },
+      {
+        "id": "follower",
+        "kind": "d1mini",
+        "props": {
+          "firmware": true
+        },
+        "pose": {
+          "x": 49,
+          "z": 36,
+          "r": 0
+        },
+        "name": "Receiver"
+      },
+      {
+        "id": "turn1",
+        "kind": "fbservo",
+        "props": {},
+        "pose": {
+          "x": -63,
+          "z": -34,
+          "r": 0
+        },
+        "name": "Turn by hand"
+      },
+      {
+        "id": "arm1",
+        "kind": "servo",
+        "props": {},
+        "pose": {
+          "x": 49,
+          "z": -34,
+          "r": 0
+        },
+        "name": "Follower"
+      },
+      {
+        "id": "supply1",
+        "kind": "supply",
+        "props": {
+          "amps": 2,
+          "volts": 5
+        },
+        "pose": {
+          "x": 128,
+          "z": -14,
+          "r": 0
+        },
+        "name": "Servo power"
+      }
+    ],
+    "wires": [
+      {
+        "a": "turn1.V+",
+        "b": "leader.VIN",
+        "color": "#c4281f"
+      },
+      {
+        "a": "turn1.GND",
+        "b": "leader.GND",
+        "color": "#1d2022"
+      },
+      {
+        "a": "turn1.FB",
+        "b": "leader.A0",
+        "color": "#efbf1f"
+      },
+      {
+        "a": "arm1.V+",
+        "b": "supply1.+",
+        "color": "#c4281f"
+      },
+      {
+        "a": "arm1.GND",
+        "b": "supply1.-",
+        "color": "#1d2022"
+      },
+      {
+        "a": "follower.GND",
+        "b": "supply1.-",
+        "color": "#1d2022"
+      },
+      {
+        "a": "arm1.SIG",
+        "b": "follower.D2",
+        "color": "#18845b"
+      }
+    ]
+  },
+  "code": {
+    "leader": {
+      "lang": "arduino",
+      "source": "// Turn the transparent servo by hand. Its spare wire measures the horn angle.\n#include <ESP8266WiFi.h>\n#include <espnow.h>\n\nuint8_t broadcast[] = {255, 255, 255, 255, 255, 255};\n\nvoid setup() {\n  Serial.begin(115200);\n  WiFi.mode(WIFI_STA);\n  if (esp_now_init() != 0) {\n    Serial.println(\"Radio unavailable\");\n    return;\n  }\n  esp_now_set_self_role(ESP_NOW_ROLE_CONTROLLER);\n  esp_now_add_peer(broadcast, ESP_NOW_ROLE_SLAVE, 1, nullptr, 0);\n}\n\nvoid loop() {\n  // 0.5 to 2.5 V at the feedback output, with the board's A0 divider.\n  int raw = analogRead(A0);\n  uint8_t degrees = map(constrain(raw, 159, 797), 159, 797, 0, 180);\n  esp_now_send(broadcast, &degrees, sizeof(degrees));\n  Serial.print(\"Angle \");\n  Serial.println(degrees);\n  delay(25);\n}\n"
+    },
+    "follower": {
+      "lang": "arduino",
+      "source": "// The blue LED lights while packets are arriving. A lost link holds the last angle.\n#include <ESP8266WiFi.h>\n#include <espnow.h>\n#include <Servo.h>\n\nServo arm;\nvolatile int target = -1;\nvolatile uint32_t lastPacket = 0;\n\nvoid receive(uint8_t *sender, uint8_t *data, uint8_t size) {\n  if (size == 1 && data[0] <= 180) {\n    target = data[0];\n    lastPacket = millis();\n  }\n}\n\nvoid setup() {\n  Serial.begin(115200);\n  pinMode(LED_BUILTIN, OUTPUT);\n  digitalWrite(LED_BUILTIN, HIGH);\n  arm.attach(D2, 500, 2500);\n  WiFi.mode(WIFI_STA);\n  if (esp_now_init() != 0) {\n    Serial.println(\"Radio unavailable\");\n    return;\n  }\n  esp_now_set_self_role(ESP_NOW_ROLE_SLAVE);\n  esp_now_register_recv_cb(receive);\n}\n\nvoid loop() {\n  static int angle = -1;\n  if (target >= 0 && target != angle) {\n    angle = target;\n    arm.write(angle);\n    Serial.print(\"Following \");\n    Serial.println(angle);\n  }\n  digitalWrite(LED_BUILTIN, target >= 0 && millis() - lastPacket < 250 ? LOW : HIGH);\n  delay(5);\n}\n"
+    }
+  },
+  "probes": [
+    "leader.A0",
+    "follower.D2"
+  ],
+  "guide": {
+    "title": "Wireless servo",
+    "goal": "One servo copies another over the air. A NodeMCU sends and a D1 mini receives.",
+    "try": "Turn the transparent servo by hand.",
+    "look": "The other servo follows, and the blue LED on the D1 mini shows that messages arrive."
+  }
+}

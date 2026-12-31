@@ -1,0 +1,30 @@
+{
+  "name": "esp32-bench",
+  "productName": "ESP32 Bench",
+  "version": "1.0.0",
+  "private": true,
+  "main": "desktop/main.cjs",
+  "scripts": {
+    "start": "node desktop/build.cjs && electron .",
+    "package": "node desktop/build.cjs --package",
+    "package:win": "node desktop/build.cjs --package --windows-installer",
+    "check:win-deps": "node desktop/windows-deps.cjs",
+    "test": "node desktop/build.cjs && node desktop/test.cjs",
+    "test:windows": "node --test desktop/windows-packaging.test.cjs",
+    "test:offline": "xvfb-run -a node desktop/offline-test.cjs",
+    "build:mcp": "node desktop/bundle-mcp.cjs",
+    "test:mcp": "node --import tsx --test mcp/tests/*.ts",
+    "mcp": "node desktop/mcp-client.cjs"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/ext-apps": "^2.2.0",
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "@types/node": "^26.6.12",
+    "electron": "45.8.2",
+    "esbuild": "^0.28.2",
+    "playwright-core": "1.66.1",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "zod": "^4.6.7"
+  }
+}

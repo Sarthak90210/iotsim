@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ESP32 lab</title>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="_look.css">
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
+<script src="vendor/monaco/vs/loader.js"></script>
+</head>
+<body>
+<header>
+  <label class="project"><span class="sr">Project</span><select id="project"></select></label>
+  <button id="new">New</button><button id="rename">Rename</button>
+  <div class="transport">
+    <button id="run" class="primary">Pause</button>
+    <label>Speed <select id="speed"><option value="0.01">0.01x</option><option value="0.1">0.1x</option><option value="0.25">0.25x</option><option value="0.5">0.5x</option><option value="1" selected>1x</option><option value="2">2x</option></select></label>
+  </div>
+  <output id="clock" aria-live="off">0.0 s</output>
+  <output id="rate"></output>
+  <div class="view">
+    <button id="undo" disabled>Undo</button><button id="redo" disabled>Redo</button>
+    <button popovertarget="room">Light and sound</button>
+  </div>
+</header>
+<div id="room" popover>
+  <label>Lamp <input id="lamp" type="range" min="0" max="1" step="0.01"></label>
+  <label>Daylight <input id="daylight" type="range" min="0" max="1" step="0.01"></label>
+  <label><input id="rays" type="checkbox"> Ray tracing</label><p id="rays-note" role="status"></p>
+  <label><input id="sound" type="checkbox" checked> Sound</label>
+</div>
+<main>
+  <nav id="tray" aria-label="Parts"><input id="find" type="search" placeholder="Find a part" aria-label="Find a part"><div id="kinds"></div></nav>
+  <section id="middle">
+    <section id="stage"><canvas id="bench" aria-label="3D bench"></canvas>
+      <div id="inspector" hidden></div><ul id="warnings" role="status"></ul><p id="hint"></p><div id="tip" hidden></div>
+    </section>
+    <div class="split" id="split-panel" role="separator" aria-orientation="horizontal" aria-label="Height of the instruments" tabindex="0"></div>
+    <section id="panel">
+      <div class="tabs" role="tablist" aria-label="Instruments"><button role="tab" data-pane="serial">Serial</button><button role="tab" data-pane="plot">Plot</button><button role="tab" data-pane="scope">Scope</button><button role="tab" data-pane="chip">Chip</button><span id="whose"></span></div>
+      <div class="pane" id="serial">
+        <pre id="log" tabindex="0" aria-label="Serial monitor"></pre>
+        <form id="send"><input id="line" placeholder="Send to the board's serial port" autocomplete="off" aria-label="Send to serial"><button>Send</button><button type="button" id="wipe">Clear</button></form>
+      </div>
+      <div class="pane unused" id="plot" hidden>
+        <div class="bar"><ul></ul><label>Show <select class="span"><option value="2">2 s</option><option value="10" selected>10 s</option><option value="60">1 min</option><option value="300">5 min</option></select></label></div>
+        <div class="traces"><canvas></canvas></div>
+        <p class="none">Numbers your program prints appear here as lines. Print them as <code>angle: 42.5</code>, or as plain numbers with commas between them.</p>
+      </div>
+      <div class="pane unused" id="scope" hidden>
+        <div class="bar"><label>Add a pin <select class="add"></select></label><label>Show <select class="span"></select></label><label>Trigger <select class="trigger"></select></label><button class="hold" aria-pressed="false">Hold</button></div>
+        <div class="traces"><ul></ul><canvas></canvas></div>
+        <p class="none">Choose a pin above, or select a part on the bench and press Scope next to one of its pins. Scroll to change the time scale and drag to look back.</p>
+      </div>
+      <div class="pane" id="chip" hidden><div class="bar"><button id="step">Run one instruction</button><span id="step-note">Pause the bench to run single instructions.</span></div><div id="cores"></div></div>
+    </section>
+  </section>
+  <div class="split" id="split-dock" role="separator" aria-orientation="vertical" aria-label="Width of the editor" tabindex="0"></div>
+  <aside id="dock">
+    <div class="tabs" id="boards" role="tablist" aria-label="Boards"></div>
+    <div id="empty"><p>Add an ESP32 board from the tray to write code for it.</p></div>
+    <div id="code">
+      <div class="bar"><label>Written in <select id="lang"><option value="arduino">Arduino C++</option><option value="python">MicroPython</option><option value="file">Another language</option></select></label><button id="libraries">Libraries</button></div>
+      <div id="editor"></div>
+      <div id="file">
+        <p>Build your program with any toolchain that makes ESP32 firmware, such as ESP-IDF in C, PlatformIO, Rust or TinyGo. The board loads the result and restarts each time you build again.</p>
+        <label>Folder or file <input id="path" spellcheck="false" placeholder="D:\my-project\build"></label>
+        <p>Give an ESP-IDF <code>build</code> folder, a PlatformIO <code>.pio\build\board</code> folder, or one merged <code>.bin</code> that starts at address 0.</p>
+        <label class="pick">Or choose a .bin once<input id="bin" type="file" accept=".bin"></label>
+      </div>
+      <div class="actions"><button id="build" class="primary">Build and run</button><button id="reset">Reset board</button><span id="status" role="status"></span></div>
+    </div>
+  </aside>
+</main>
+<div id="read" hidden></div>
+<dialog id="create"><form method="dialog"><h2 id="create-title">New project</h2>
+  <label>Name <input id="create-name" required maxlength="60" pattern="[A-Za-z0-9_\-]+" title="Letters, digits, - and _" autocomplete="off"></label>
+  <label id="create-from">Start from <select id="create-start"></select></label>
+  <div class="row"><button class="primary" value="ok">Create</button><button value="cancel" formnovalidate>Cancel</button></div></form></dialog>
+<dialog id="shelf"><h2>Arduino libraries</h2>
+  <form id="search"><input id="wanted" type="search" placeholder="Search the Arduino library index" aria-label="Search the Arduino library index"><button class="primary">Search</button></form>
+  <p id="shelf-note" role="status"></p><ul id="found"></ul><h3>Installed</h3><p id="installed"></p>
+  <form method="dialog"><button>Close</button></form></dialog>
+<script type="module" src="_look_app.js"></script>
+</body>
+</html>

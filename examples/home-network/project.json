@@ -1,0 +1,137 @@
+{
+  "scene": {
+    "parts": [
+      {
+        "id": "sensor",
+        "kind": "nodemcu",
+        "props": {
+          "firmware": true
+        },
+        "pose": {
+          "x": 40,
+          "z": 70,
+          "r": 0
+        },
+        "name": "Sensor"
+      },
+      {
+        "id": "knob",
+        "kind": "pot",
+        "props": {},
+        "pose": {
+          "x": 40,
+          "z": 14,
+          "r": 0
+        },
+        "name": "Knob"
+      },
+      {
+        "id": "lamp",
+        "kind": "esp32",
+        "props": {},
+        "pose": {
+          "x": 120,
+          "z": 70,
+          "r": 0
+        },
+        "name": "Lamp"
+      },
+      {
+        "id": "glow",
+        "kind": "led",
+        "props": {},
+        "pose": {
+          "x": 120,
+          "z": 8,
+          "r": 0
+        },
+        "name": "Glow"
+      },
+      {
+        "id": "limit",
+        "kind": "resistor",
+        "props": {},
+        "pose": {
+          "x": 150,
+          "z": 24,
+          "r": 0
+        },
+        "name": "220 ohm"
+      },
+      {
+        "id": "home",
+        "kind": "router",
+        "props": {},
+        "pose": {
+          "x": 90,
+          "z": -90,
+          "r": 0
+        },
+        "name": "Router"
+      },
+      {
+        "id": "pc",
+        "kind": "laptop",
+        "props": {},
+        "pose": {
+          "x": -150,
+          "z": 0,
+          "r": 0
+        },
+        "name": "Laptop"
+      }
+    ],
+    "wires": [
+      {
+        "a": "knob.1",
+        "b": "sensor.GND",
+        "color": "#1d2022"
+      },
+      {
+        "a": "knob.W",
+        "b": "sensor.A0",
+        "color": "#efbf1f"
+      },
+      {
+        "a": "knob.2",
+        "b": "sensor.3V3",
+        "color": "#c4281f"
+      },
+      {
+        "a": "limit.1",
+        "b": "lamp.25",
+        "color": "#18845b"
+      },
+      {
+        "a": "limit.2",
+        "b": "glow.A",
+        "color": "#18845b"
+      },
+      {
+        "a": "glow.K",
+        "b": "lamp.GND",
+        "color": "#1d2022"
+      }
+    ]
+  },
+  "code": {
+    "sensor": {
+      "lang": "arduino",
+      "source": "// Turn the knob. This board sends its position to the MQTT server on the laptop and shows it on\n// a page of its own. Select the laptop and open sensor.local to see it.\n#include <EEPROM.h>\n#include <ESP8266WiFi.h>\n#include <ESP8266WebServer.h>\n#include <ESP8266mDNS.h>\n#include <PubSubClient.h>\n\nESP8266WebServer server(80);\nWiFiClient line;\nPubSubClient mqtt(line);\nint level = -1;\nuint8_t starts;\n\nvoid page() {\n  server.send(200, \"text/html\", \"<!doctype html><meta name=viewport content='width=device-width'><meta http-equiv=refresh content=1>\"\n    \"<title>Sensor</title><body style='font:20px system-ui;margin:3rem'><h1>Knob at \" + String(level) + \"%</h1><p>Started \" + String(starts) + \" times.</p>\");\n}\n\nvoid setup() {\n  Serial.begin(115200);\n  // The count stays in flash when the board loses power, and when you close the project.\n  EEPROM.begin(16);\n  starts = EEPROM.read(0) == 255 ? 1 : EEPROM.read(0) + 1;\n  EEPROM.write(0, starts);\n  EEPROM.commit();\n\n  WiFi.hostname(\"sensor\");\n  WiFi.begin(\"lab\", \"password1\");\n  while (WiFi.status() != WL_CONNECTED) delay(100);\n  Serial.println(\"Joined as \" + WiFi.localIP().toString());\n  MDNS.begin(\"sensor\");\n  server.on(\"/\", page);\n  server.begin();\n  mqtt.setServer(\"laptop\", 1883);\n}\n\nvoid loop() {\n  server.handleClient();\n  MDNS.update();\n  if (!mqtt.connected() && !mqtt.connect(\"sensor\")) { delay(1000); return; }\n  mqtt.loop();\n  int now = constrain(map(analogRead(A0), 0, 1023, 0, 100), 0, 100);\n  if (abs(now - level) >= 2 || (now != level && (now == 0 || now == 100))) {\n    level = now;\n    mqtt.publish(\"room/level\", String(level).c_str(), true);\n    Serial.println(level);\n  }\n  delay(20);\n}\n"
+    },
+    "lamp": {
+      "lang": "arduino",
+      "source": "// Listens to the MQTT server on the laptop and dims its LED to what the sensor sends.\n// You can also publish room/level yourself from the laptop.\n#include <WiFi.h>\n#include <PubSubClient.h>\n\nconst int LED = 25;\nWiFiClient line;\nPubSubClient mqtt(line);\n\nvoid received(char* topic, uint8_t* data, unsigned int size) {\n  int level = constrain(String((char*)data, size).toInt(), 0, 100);\n  analogWrite(LED, level * 255 / 100);\n  Serial.printf(\"%s %d\\n\", topic, level);\n}\n\nvoid setup() {\n  Serial.begin(115200);\n  pinMode(LED, OUTPUT);\n  WiFi.setHostname(\"lamp\");\n  WiFi.begin(\"lab\", \"password1\");\n  while (WiFi.status() != WL_CONNECTED) delay(100);\n  Serial.println(\"Joined as \" + WiFi.localIP().toString());\n  mqtt.setServer(\"laptop\", 1883);\n  mqtt.setCallback(received);\n}\n\nvoid loop() {\n  if (!mqtt.connected()) {\n    if (!mqtt.connect(\"lamp\")) { delay(1000); return; }\n    mqtt.subscribe(\"room/level\");\n  }\n  mqtt.loop();\n  delay(10);  // lets the chip rest, which also keeps the simulation quick\n}\n"
+    }
+  },
+  "probes": [
+    "sensor.A0",
+    "glow.A"
+  ],
+  "guide": {
+    "title": "Smart home",
+    "goal": "A knob on one board dims a lamp on another, through a Wi-Fi router and a message server on a laptop.",
+    "try": "Turn the knob. Then select the laptop and open sensor.local in its browser.",
+    "look": "The LED follows the knob, and the laptop shows every message on the way."
+  }
+}

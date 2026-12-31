@@ -1,0 +1,10 @@
+{
+  "title": "Lamp with a remote",
+  "goal": "A ring of 16 colored LEDs that you switch with an infrared remote control.",
+  "needs": [
+    "arduino:avr"
+  ],
+  "try": "Press 1, 2, 3 or 4 on the remote, then + and -. PLAY turns the lamp off.",
+  "look": "Each key sends its own number. It appears under the code.",
+  "order": 8
+}

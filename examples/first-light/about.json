@@ -1,0 +1,8 @@
+{
+  "title": "Blink an LED",
+  "goal": "Your first circuit: an ESP32 switches an LED on for half a second, then off for half a second.",
+  "needs": [],
+  "try": "Change 500 to 100 in the code and press Upload.",
+  "look": "The small curve beside the LED shows its voltage.",
+  "order": 1
+}

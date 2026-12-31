@@ -1,0 +1,10 @@
+{
+  "title": "Desk clock",
+  "goal": "A clock chip with its own battery keeps the time, and an Arduino shows it on four digits.",
+  "needs": [
+    "arduino:avr"
+  ],
+  "try": "Unplug the USB cable of the Uno in its settings, wait and plug it in again.",
+  "look": "The clock is still right, because the battery kept the chip running.",
+  "order": 9
+}

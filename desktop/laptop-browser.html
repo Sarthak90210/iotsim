@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self'">
+<title>Laptop</title>
+<style>
+  :root { color-scheme: light dark; --ink: #15181a; --soft: #5a6369; --fill: #e3e7e9; --back: #f3f5f6; }
+  @media (prefers-color-scheme: dark) { :root { --ink: #eef1f2; --soft: #a3adb3; --fill: #343a3e; --back: #202427; } }
+  body { margin: 0; height: 52px; display: flex; align-items: center; gap: 6px; padding: 0 10px; box-sizing: border-box; background: var(--back); color: var(--ink); font: 14px system-ui, sans-serif; }
+  button { height: 34px; min-width: 34px; padding: 0 10px; border: 0; border-radius: 9px; background: none; color: inherit; font: inherit; }
+  button:hover:not(:disabled) { background: var(--fill); } button:disabled { opacity: .35; }
+  form { flex: 1; display: flex; } input { flex: 1; height: 34px; box-sizing: border-box; padding: 0 12px; border: 0; border-radius: 10px; background: var(--fill); color: inherit; font: inherit; }
+  :focus-visible { outline: 2px solid #2f7fd6; outline-offset: 1px; }
+  #note { max-width: 40%; color: var(--soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+</style>
+<button id="back" aria-label="Back" title="Back">&#8592;</button><button id="forward" aria-label="Forward" title="Forward">&#8594;</button><button id="again" aria-label="Load again" title="Load again">&#8635;</button>
+<form id="go"><input id="address" aria-label="Address" spellcheck="false" autocomplete="off"></form><span id="note" role="status"></span>
+<script src="laptop-browser-page.js"></script>
+</html>

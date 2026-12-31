@@ -1,0 +1,10 @@
+{
+  "title": "Door lock with a card",
+  "goal": "An ESP32 reads the number of an RFID card and turns a servo to unlock. A screen says who it is.",
+  "needs": [
+    "esp32:esp32"
+  ],
+  "try": "Lay the card on the reader. Then change the card number in the settings of the reader.",
+  "look": "The servo turns for a known card. A changed card stays outside.",
+  "order": 10
+}

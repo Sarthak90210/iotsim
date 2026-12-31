@@ -1,0 +1,115 @@
+{
+  "scene": {
+    "parts": [
+      {
+        "id": "board",
+        "kind": "uno",
+        "props": {
+          "firmware": true
+        },
+        "pose": {
+          "x": -62,
+          "z": 0,
+          "r": 0
+        },
+        "name": "Arduino Uno"
+      },
+      {
+        "id": "bb",
+        "kind": "breadboard",
+        "props": {},
+        "pose": {
+          "x": 28,
+          "z": 0,
+          "r": 0
+        }
+      },
+      {
+        "id": "knob",
+        "kind": "pot",
+        "props": {},
+        "pose": {
+          "x": 26.73,
+          "z": 8.89,
+          "r": 0,
+          "y": 8.5,
+          "in": "bb"
+        },
+        "name": "Knob"
+      },
+      {
+        "id": "screen",
+        "kind": "lcd",
+        "props": {},
+        "pose": {
+          "x": 30,
+          "z": 78,
+          "r": 0
+        },
+        "name": "Display"
+      }
+    ],
+    "wires": [
+      {
+        "a": "board.5V",
+        "b": "bb.l+.1",
+        "color": "#c4281f"
+      },
+      {
+        "a": "board.GND",
+        "b": "bb.l-.1",
+        "color": "#1d2022"
+      },
+      {
+        "a": "bb.a14",
+        "b": "bb.l-.12",
+        "color": "#1d2022"
+      },
+      {
+        "a": "bb.a16",
+        "b": "bb.l+.14",
+        "color": "#c4281f"
+      },
+      {
+        "a": "board.A0",
+        "b": "bb.a15",
+        "color": "#2c9a55"
+      },
+      {
+        "a": "screen.V+",
+        "b": "bb.l+.6",
+        "color": "#c4281f"
+      },
+      {
+        "a": "screen.GND",
+        "b": "bb.l-.5",
+        "color": "#1d2022"
+      },
+      {
+        "a": "screen.SDA",
+        "b": "board.A4",
+        "color": "#2a6fd6"
+      },
+      {
+        "a": "screen.SCL",
+        "b": "board.A5",
+        "color": "#efbf1f"
+      }
+    ]
+  },
+  "code": {
+    "board": {
+      "lang": "arduino",
+      "source": "// Shows the voltage of the knob on A0 as a number and as a bar.\n#include <Wire.h>\n#include <LiquidCrystal_I2C.h>\n\nLiquidCrystal_I2C screen(0x27, 16, 2);\n\nvoid setup() {\n  Serial.begin(9600);\n  screen.init();\n  screen.backlight();\n}\n\nvoid loop() {\n  int reading = analogRead(A0);              // 0 to 1023\n  float volts = reading * 5.0 / 1023;\n  screen.setCursor(0, 0);\n  screen.print(\"Knob: \");\n  screen.print(volts, 2);\n  screen.print(\" V \");\n  screen.setCursor(0, 1);\n  int blocks = map(reading, 0, 1023, 0, 16);\n  for (int i = 0; i < 16; i++) screen.write(i < blocks ? 255 : ' ');\n  Serial.println(volts);\n  delay(100);\n}\n"
+    }
+  },
+  "probes": [
+    "knob.W"
+  ],
+  "guide": {
+    "title": "Knob and screen",
+    "goal": "An Arduino Uno measures a knob and writes the voltage and a bar on a 16 x 2 display.",
+    "try": "Turn the knob on the breadboard.",
+    "look": "The number and the bar follow. The display listens on only two wires, SDA and SCL."
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "title": "Lamp with its own page",
+  "goal": "The ESP32 makes its own Wi-Fi network and a web page. A laptop joins it and switches the LED, without a router.",
+  "needs": [
+    "esp32:esp32"
+  ],
+  "try": "Select the laptop, open 192.168.4.1 in its browser and press the button.",
+  "look": "The LED follows the page. Every request appears under the code.",
+  "order": 11
+}
